@@ -1,8 +1,10 @@
 import { DEFAULT_LIFESTYLE } from '../data/myopulse';
 import type { LifestyleScenario, WorkoutLog } from '../types/myopulse';
 
-const LOGS_KEY = 'myopulse_v22_workout_logs';
-const LIFESTYLE_KEY = 'myopulse_v22_lifestyle_scenario';
+export const STORAGE_KEY_PREFIX = 'myopulse_v22_';
+
+const LOGS_KEY = `${STORAGE_KEY_PREFIX}workout_logs`;
+const LIFESTYLE_KEY = `${STORAGE_KEY_PREFIX}lifestyle_scenario`;
 
 export function loadWorkoutLogs(): WorkoutLog[] {
   try {

@@ -57,6 +57,24 @@ export interface BodySimulationResult {
   readinessScore: number;
 }
 
+export type TrainingPattern = 'push' | 'pull' | 'lower_body';
+
+export interface SynergyRisk {
+  pattern: TrainingPattern;
+  primaryMuscle: MuscleId;
+  fatiguedMuscles: MuscleId[];
+  message: string;
+}
+
+export interface TrainingDecision {
+  level: DecisionLevel;
+  title: string;
+  recommendation: string;
+  trainableMuscles: MuscleId[];
+  recommendedMuscles: MuscleId[];
+  synergyRisks: SynergyRisk[];
+}
+
 export interface MuscleDefinition {
   id: MuscleId;
   name: string;
