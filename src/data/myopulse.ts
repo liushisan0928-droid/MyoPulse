@@ -1,12 +1,12 @@
 import type {
   Intensity,
+  LegacyMuscleDefinition,
+  LegacyMuscleId,
   LifestyleScenario,
-  MuscleDefinition,
-  MuscleId,
   WorkoutTemplate,
 } from '../types/myopulse';
 
-export const MUSCLES: MuscleDefinition[] = [
+export const MUSCLES: LegacyMuscleDefinition[] = [
   { id: 'chest', name: '胸肌', category: '大肌群', baseRecoveryHours: 60, view: 'front' },
   { id: 'front_delts', name: '三角肌前/中束', category: '小肌群', baseRecoveryHours: 42, view: 'front' },
   { id: 'biceps', name: '肱二头肌', category: '小肌群', baseRecoveryHours: 36, view: 'front' },
@@ -23,7 +23,7 @@ export const MUSCLES: MuscleDefinition[] = [
 
 export const MUSCLE_BY_ID = Object.fromEntries(
   MUSCLES.map((muscle) => [muscle.id, muscle]),
-) as Record<MuscleId, MuscleDefinition>;
+) as Record<LegacyMuscleId, LegacyMuscleDefinition>;
 
 export const DEFAULT_LIFESTYLE: LifestyleScenario = {
   sleepHours: 7.5,

@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ANTERIOR_ANATOMY, POSTERIOR_ANATOMY, type AnatomyPart } from '../data/anatomyPaths';
-import { MUSCLE_BY_ID } from '../data/myopulse';
+import { MUSCLE_BY_ID } from '../data/muscles';
 import type {
   BodyView,
   MuscleId,

@@ -1,10 +1,10 @@
 import { MUSCLES } from '../data/myopulse';
 import {
   TRAINABLE_FATIGUE,
-  type BodySimulationResult,
+  type LegacyBodySimulationResult,
+  type LegacyMuscleId,
+  type LegacyMuscleSimulationResult,
   type LifestyleScenario,
-  type MuscleId,
-  type MuscleSimulationResult,
   type SynergyRisk,
   type TrainingDecision,
   type TrainingPattern,
@@ -14,10 +14,10 @@ const SLEEP_DEFICIT_HINT = '当前情景假设持续睡眠不足 5.5h，调高�
 
 function createSynergyRisk(
   pattern: TrainingPattern,
-  primaryMuscle: MuscleId,
-  fatiguedMuscles: MuscleId[],
+  primaryMuscle: LegacyMuscleId,
+  fatiguedMuscles: LegacyMuscleId[],
   patternLabel: string,
-  muscles: Record<MuscleId, MuscleSimulationResult>,
+  muscles: Record<LegacyMuscleId, LegacyMuscleSimulationResult>,
 ): SynergyRisk | null {
   if (muscles[primaryMuscle].rawFatigue > TRAINABLE_FATIGUE || fatiguedMuscles.length === 0) {
     return null;
@@ -32,28 +32,28 @@ function createSynergyRisk(
 }
 
 export function detectSynergyRisks(
-  muscles: Record<MuscleId, MuscleSimulationResult>,
+  muscles: Record<LegacyMuscleId, LegacyMuscleSimulationResult>,
 ): SynergyRisk[] {
-  const raw = (muscleId: MuscleId) => muscles[muscleId].rawFatigue;
+  const raw = (muscleId: LegacyMuscleId) => muscles[muscleId].rawFatigue;
   const risks = [
     createSynergyRisk(
       'push',
       'chest',
-      (['triceps', 'front_delts'] as MuscleId[]).filter((id) => raw(id) > 40),
+      (['triceps', 'front_delts'] as LegacyMuscleId[]).filter((id) => raw(id) > 40),
       '推类',
       muscles,
     ),
     createSynergyRisk(
       'pull',
       'lats',
-      (['biceps', 'lower_back'] as MuscleId[]).filter((id) => raw(id) > (id === 'lower_back' ? 45 : 40)),
+      (['biceps', 'lower_back'] as LegacyMuscleId[]).filter((id) => raw(id) > (id === 'lower_back' ? 45 : 40)),
       '拉类',
       muscles,
     ),
     createSynergyRisk(
       'lower_body',
       'quads',
-      (['calves', 'lower_back'] as MuscleId[]).filter((id) => raw(id) > 45),
+      (['calves', 'lower_back'] as LegacyMuscleId[]).filter((id) => raw(id) > 45),
       '下肢',
       muscles,
     ),
@@ -63,7 +63,7 @@ export function detectSynergyRisks(
 }
 
 export function getTrainingDecision(
-  simulation: BodySimulationResult,
+  simulation: LegacyBodySimulationResult,
   scenario: LifestyleScenario,
 ): TrainingDecision {
   const { muscles, readinessScore } = simulation;
@@ -83,6 +83,7 @@ export function getTrainingDecision(
       trainableMuscles,
       recommendedMuscles: [],
       synergyRisks,
+      alternativeSuggestions: [],
     };
   }
 
@@ -94,6 +95,7 @@ export function getTrainingDecision(
       trainableMuscles,
       recommendedMuscles: [],
       synergyRisks,
+      alternativeSuggestions: [],
     };
   }
 
@@ -112,5 +114,6 @@ export function getTrainingDecision(
     trainableMuscles,
     recommendedMuscles,
     synergyRisks,
+    alternativeSuggestions: [],
   };
 }

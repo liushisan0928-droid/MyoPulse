@@ -9,22 +9,19 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import BodyMapSVG from './components/BodyMapSVG';
+import { DEFAULT_LIFESTYLE } from './data/myopulse';
+import { MUSCLE_BY_ID } from './data/muscles';
+import { EXERCISE_BY_ID, snapshotExercise } from './data/exercises';
+import { simulateBodyState } from './engine/simulator';
 import {
-  DEFAULT_LIFESTYLE,
-  MUSCLE_BY_ID,
-  PUSH_CHEST_TEMPLATE,
-} from './data/myopulse';
-import { simulateBodyState } from './lib/simulation';
-import {
-  loadLifestyleScenario,
-  loadWorkoutLogs,
-  saveLifestyleScenario,
-  saveWorkoutLogs,
+  getBrowserStorage,
+  loadPersistedState,
+  savePersistedState,
 } from './lib/storage';
 import type {
   MuscleId,
   MuscleStage,
-  WorkoutLog,
+  WorkoutSession,
 } from './types/myopulse';
 
 const STAGE_LABELS: Record<MuscleStage, string> = {
@@ -49,39 +46,49 @@ function createLogId(): string {
 }
 
 export default function App() {
-  const [workoutLogs, setWorkoutLogs] = useState<WorkoutLog[]>(loadWorkoutLogs);
-  const [lifestyleScenario, setLifestyleScenario] = useState(loadLifestyleScenario);
+  const [initialState] = useState(() => loadPersistedState(getBrowserStorage(), Date.now()).value);
+  const [workoutSessions, setWorkoutSessions] = useState<WorkoutSession[]>(initialState.workoutSessions);
+  const [lifestyleScenario, setLifestyleScenario] = useState(initialState.lifestyleScenario);
+  const [ignoredCoverageMuscles, setIgnoredCoverageMuscles] = useState<MuscleId[]>(initialState.ignoredCoverageMuscles);
   const [nowMs, setNowMs] = useState(Date.now);
   const [selectedId, setSelectedId] = useState<MuscleId>('chest');
 
-  useEffect(() => saveWorkoutLogs(workoutLogs), [workoutLogs]);
-  useEffect(() => saveLifestyleScenario(lifestyleScenario), [lifestyleScenario]);
+  useEffect(() => {
+    savePersistedState(
+      { workoutSessions, lifestyleScenario, ignoredCoverageMuscles },
+      getBrowserStorage(),
+      Date.now(),
+    );
+  }, [workoutSessions, lifestyleScenario, ignoredCoverageMuscles]);
 
   const simulation = useMemo(
-    () => simulateBodyState(workoutLogs, lifestyleScenario, nowMs, 0),
-    [workoutLogs, lifestyleScenario, nowMs],
+    () => simulateBodyState(workoutSessions, lifestyleScenario, nowMs, 0),
+    [workoutSessions, lifestyleScenario, nowMs],
   );
 
   const selectedResult = simulation.muscles[selectedId];
   const selectedMuscle = MUSCLE_BY_ID[selectedId];
-  const latestLog = workoutLogs.at(-1);
+  const latestSession = workoutSessions.at(-1);
 
   const recordPushChest = () => {
     const completedAt = Date.now();
-    const log: WorkoutLog = {
-      ...PUSH_CHEST_TEMPLATE,
+    const session: WorkoutSession = {
       id: createLogId(),
-      intensity: 'high',
-      timestamp: completedAt,
+      performedAt: completedAt,
+      createdAt: completedAt,
+      exercises: [snapshotExercise(EXERCISE_BY_ID.bench_press, 'high')],
+      note: '推胸训练',
+      schemaVersion: 3,
     };
     setNowMs(completedAt);
-    setWorkoutLogs((current) => [...current, log]);
+    setWorkoutSessions((current) => [...current, session]);
     setSelectedId('chest');
   };
 
   const reset = () => {
-    setWorkoutLogs([]);
+    setWorkoutSessions([]);
     setLifestyleScenario(DEFAULT_LIFESTYLE);
+    setIgnoredCoverageMuscles([]);
     setNowMs(Date.now());
     setSelectedId('chest');
   };
@@ -151,7 +158,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={reset}
-                disabled={workoutLogs.length === 0}
+                disabled={workoutSessions.length === 0}
                 className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-line px-3 py-2.5 text-xs text-slate-400 transition hover:border-slate-600 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <RotateCcw size={14} />
@@ -162,14 +169,14 @@ export default function App() {
             <section className="panel p-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-200">训练日志</h2>
-                <span className="rounded-md bg-slate-800 px-2 py-1 font-mono text-[10px] text-slate-400">{workoutLogs.length}</span>
+                <span className="rounded-md bg-slate-800 px-2 py-1 font-mono text-[10px] text-slate-400">{workoutSessions.length}</span>
               </div>
               <div className="mt-4" aria-live="polite">
-                {latestLog ? (
+                {latestSession ? (
                   <div className="border-l-2 border-emerald-400/60 pl-3">
-                    <p className="text-xs font-medium text-slate-200">{latestLog.name} · 高强度</p>
+                    <p className="text-xs font-medium text-slate-200">{latestSession.note ?? latestSession.exercises[0]?.name} · 高强度</p>
                     <p className="mt-1 text-[10px] text-slate-500">
-                      {new Date(latestLog.timestamp).toLocaleString('zh-CN', {
+                      {new Date(latestSession.performedAt).toLocaleString('zh-CN', {
                         month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
                       })}
                     </p>
@@ -279,7 +286,7 @@ export default function App() {
       </main>
 
       <footer className="mx-auto flex max-w-[1500px] items-center justify-between px-4 pb-6 pt-1 text-[10px] text-slate-700 sm:px-6">
-        <span>MYOPULSE / MODEL v2.2</span>
+        <span>MYOPULSE / MODEL v2.3.1</span>
         <span>LOCAL-FIRST · NO API</span>
       </footer>
     </div>

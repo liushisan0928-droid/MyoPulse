@@ -3,10 +3,10 @@ import {
   DISPLAY_FATIGUE_CAP,
   MAX_RAW_FATIGUE,
   TRAINABLE_FATIGUE,
-  type BodySimulationResult,
+  type LegacyBodySimulationResult,
+  type LegacyMuscleId,
+  type LegacyMuscleSimulationResult,
   type LifestyleScenario,
-  type MuscleId,
-  type MuscleSimulationResult,
   type MuscleStage,
   type WorkoutLog,
 } from '../types/myopulse';
@@ -38,12 +38,12 @@ export function getRecoveryFactors(scenario: LifestyleScenario) {
   };
 }
 
-function createRawFatigueState(): Record<MuscleId, number> {
-  return Object.fromEntries(MUSCLES.map(({ id }) => [id, 0])) as Record<MuscleId, number>;
+function createRawFatigueState(): Record<LegacyMuscleId, number> {
+  return Object.fromEntries(MUSCLES.map(({ id }) => [id, 0])) as Record<LegacyMuscleId, number>;
 }
 
-function createLastTrainedState(): Record<MuscleId, number | null> {
-  return Object.fromEntries(MUSCLES.map(({ id }) => [id, null])) as Record<MuscleId, number | null>;
+function createLastTrainedState(): Record<LegacyMuscleId, number | null> {
+  return Object.fromEntries(MUSCLES.map(({ id }) => [id, null])) as Record<LegacyMuscleId, number | null>;
 }
 
 function getMuscleStage(
@@ -63,7 +63,7 @@ export function simulateBodyState(
   scenario: LifestyleScenario,
   nowMs: number,
   deltaHours = 0,
-): BodySimulationResult {
+): LegacyBodySimulationResult {
   const targetMs = nowMs + Math.max(0, deltaHours) * HOUR_MS;
   const { localMultiplier, systemicRecoveryRate, sleepPenalty } = getRecoveryFactors(scenario);
   const rawFatigue = createRawFatigueState();
@@ -89,7 +89,7 @@ export function simulateBodyState(
     recoverFor(Math.max(0, (log.timestamp - cursorMs) / HOUR_MS));
     const intensity = INTENSITY_MULTIPLIER[log.intensity];
 
-    for (const [muscleId, weight] of Object.entries(log.muscleWeights) as [MuscleId, number][]) {
+    for (const [muscleId, weight] of Object.entries(log.muscleWeights) as [LegacyMuscleId, number][]) {
       const addedFatigue = weight * intensity * 100;
       rawFatigue[muscleId] = Math.min(
         MAX_RAW_FATIGUE,
@@ -108,7 +108,7 @@ export function simulateBodyState(
   recoverFor(Math.max(0, (targetMs - cursorMs) / HOUR_MS));
 
   const muscles = Object.fromEntries(
-    MUSCLES.map((muscle): [MuscleId, MuscleSimulationResult] => {
+    MUSCLES.map((muscle): [LegacyMuscleId, LegacyMuscleSimulationResult] => {
       const raw = rawFatigue[muscle.id];
       const actualRecoveryHours = muscle.baseRecoveryHours / localMultiplier;
       const effectiveRate = 100 / actualRecoveryHours;
@@ -130,7 +130,7 @@ export function simulateBodyState(
         },
       ];
     }),
-  ) as Record<MuscleId, MuscleSimulationResult>;
+  ) as Record<LegacyMuscleId, LegacyMuscleSimulationResult>;
 
   return {
     muscles,
