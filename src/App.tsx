@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import ConfirmDialog from './components/ConfirmDialog';
 import DemoBanner from './components/DemoBanner';
 import ModelView from './components/ModelView';
-import RecordView from './components/RecordView';
+import QuickRecordDrawer, { type DrawerRequest } from './components/QuickRecordDrawer';
 import StorageNoticeBar from './components/StorageNoticeBar';
 import TopNav, { type AppTab } from './components/TopNav';
 import TodayView from './components/TodayView';
-import type { RecordPrefill } from './components/SessionForm';
+import TrainingCalendar from './components/TrainingCalendar';
 import type { DemoScenarioId } from './data/scenarios';
 import { getTrainingDecision } from './engine/decision';
 import { simulateBodyState } from './engine/simulator';
@@ -48,9 +49,25 @@ export default function App({ clock = Date.now, storage }: AppProps) {
   const [appState, setAppState] = useState(() => createInitialAppState(resolvedStorage, clock()));
 
   const [tab, setTab] = useState<AppTab>('today');
+  const [modelOpen, setModelOpen] = useState(false);
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleId>('chest');
-  const [prefill, setPrefill] = useState<RecordPrefill | null>(null);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+
+  // ---- 全局快捷记录抽屉 ----
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerRequest, setDrawerRequest] = useState<DrawerRequest | null>(null);
+  const [previewPrimaryIds, setPreviewPrimaryIds] = useState<MuscleId[]>([]);
+  const [previewSecondaryIds, setPreviewSecondaryIds] = useState<MuscleId[]>([]);
+
+  const handlePreviewChange = useCallback((primaryIds: MuscleId[], secondaryIds: MuscleId[]) => {
+    setPreviewPrimaryIds(primaryIds);
+    setPreviewSecondaryIds(secondaryIds);
+  }, []);
+
+  const openDrawer = useCallback((request?: Omit<DrawerRequest, 'token'>) => {
+    if (request) setDrawerRequest({ ...request, token: clock() });
+    setDrawerOpen(true);
+  }, [clock]);
 
   // ---- 时钟锚点（补丁第 6 节）----
   const [realNowMs, setRealNowMs] = useState(() => clock());
@@ -77,6 +94,15 @@ export default function App({ clock = Date.now, storage }: AppProps) {
     }, PLAY_STEP_MS);
     return () => clearInterval(timer);
   }, [playing]);
+
+  useEffect(() => {
+    if (!modelOpen) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setModelOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modelOpen]);
 
   const handleDeltaChange = useCallback((hours: number) => {
     const next = clampDeltaHours(hours);
@@ -156,16 +182,18 @@ export default function App({ clock = Date.now, storage }: AppProps) {
     return next.storageStatus === 'ok' && next.notice === null;
   }, [appState, resolvedStorage, clock]);
 
-  const bringExerciseToForm = useCallback((exerciseId: string) => {
-    setPrefill({ exerciseId, token: clock() });
-    setTab('record');
-  }, [clock]);
-
-  const bringMuscleToForm = useCallback((muscleId: MuscleId) => {
+  const handleSelectMuscle = useCallback((muscleId: MuscleId) => {
     setSelectedMuscle(muscleId);
-    setPrefill({ muscleId, token: clock() });
-    setTab('record');
-  }, [clock]);
+    openDrawer({ muscleId });
+  }, [openDrawer]);
+
+  const handleRecordExercise = useCallback((exerciseId: string) => {
+    openDrawer({ exerciseId });
+  }, [openDrawer]);
+
+  const handleRepeatSession = useCallback((session: WorkoutSession) => {
+    openDrawer({ repeat: session.exercises });
+  }, [openDrawer]);
 
   return (
     <div className="min-h-screen">
@@ -173,8 +201,10 @@ export default function App({ clock = Date.now, storage }: AppProps) {
         tab={tab}
         mode={appState.mode}
         onTabChange={setTab}
+        onOpenModel={() => setModelOpen(true)}
         onEnterDemo={handleEnterDemo}
         onClearMyData={() => setClearConfirmOpen(true)}
+        onOpenRecorder={() => openDrawer()}
       />
 
       {appState.notice && (
@@ -198,39 +228,71 @@ export default function App({ clock = Date.now, storage }: AppProps) {
             deltaHours={deltaHours}
             playing={playing}
             selectedMuscle={selectedMuscle}
-            onSelectMuscle={setSelectedMuscle}
-            onRecordMuscle={bringMuscleToForm}
-            onRecordExercise={bringExerciseToForm}
+            previewPrimaryIds={previewPrimaryIds}
+            previewSecondaryIds={previewSecondaryIds}
+            onSelectMuscle={handleSelectMuscle}
+            onRecordMuscle={handleSelectMuscle}
+            onRecordExercise={handleRecordExercise}
             onScenarioChange={handleScenarioChange}
             onDeltaChange={handleDeltaChange}
             onPlayToggle={handlePlayToggle}
             onBackToNow={handleBackToNow}
           />
         )}
-        {tab === 'record' && (
-          <RecordView
-            isDemo={appState.mode === 'demo'}
-            nowMs={realNowMs}
+        {tab === 'calendar' && (
+          <TrainingCalendar
+            sessions={activeSessions}
+            realNowMs={realNowMs}
             clock={clock}
-            prefill={prefill}
-            activeSessions={activeSessions}
-            activeScenario={activeScenario}
-            activeIgnored={activeIgnored}
+            isDemo={appState.mode === 'demo'}
             liveState={appState.live}
-            onSaveSession={handleSaveSession}
-            onDeleteSession={handleDeleteSession}
+            ignored={activeIgnored}
             onToggleIgnored={handleToggleIgnored}
+            onDelete={handleDeleteSession}
+            onRepeat={handleRepeatSession}
             onImportBackup={handleImportBackup}
           />
-        )}
-        {tab === 'model' && (
-          <ModelView simulation={simulation} scenario={activeScenario} />
         )}
       </main>
 
       <footer className="mx-auto max-w-[1400px] px-4 pb-6 pt-2 text-[11px] leading-relaxed text-slate-600 sm:px-6">
-        启发式情景推演工具，非生理测量或医疗诊断。数据仅保存在本机浏览器；v2.3 不读取、不迁移 v2.2 旧数据。
+        MyoPulse · 启发式训练恢复推演沙盘｜数据仅保存于本机浏览器｜非医疗诊断或个体生理实测
       </footer>
+
+      {modelOpen && (
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-ink" role="dialog" aria-modal="true" aria-label="模型与依据">
+          <div className="sticky top-0 z-10 border-b border-line bg-panel/95">
+            <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-4 py-3 sm:px-6">
+              <h2 className="text-base font-semibold text-slate-100">模型与依据</h2>
+              <button
+                type="button"
+                onClick={() => setModelOpen(false)}
+                aria-label="关闭模型与依据"
+                className="ml-auto flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs text-slate-300 hover:border-slate-600"
+              >
+                <X size={14} aria-hidden="true" />
+                关闭
+              </button>
+            </div>
+          </div>
+          <div className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6">
+            <ModelView simulation={simulation} scenario={activeScenario} />
+          </div>
+        </div>
+      )}
+
+      <QuickRecordDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        request={drawerRequest}
+        nowMs={realNowMs}
+        clock={clock}
+        isDemo={appState.mode === 'demo'}
+        activeSessions={activeSessions}
+        activeScenario={activeScenario}
+        onSave={handleSaveSession}
+        onPreviewChange={handlePreviewChange}
+      />
 
       <ConfirmDialog
         open={clearConfirmOpen}
@@ -244,7 +306,7 @@ export default function App({ clock = Date.now, storage }: AppProps) {
         }}
       >
         <p>
-          将删除本机保存的全部训练记录、生活情景与暂不关注列表（仅本应用 v2.3 的 3 个存储 key，不影响其他应用数据）。
+          将删除本机保存的全部训练记录、生活情景与暂不关注列表（仅本应用的存储数据，不影响其他应用）。
           此操作不可撤销，建议先导出 JSON 备份。
         </p>
       </ConfirmDialog>

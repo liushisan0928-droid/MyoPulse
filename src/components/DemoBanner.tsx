@@ -16,7 +16,7 @@ export default function DemoBanner({ demo, onExit, onReset }: DemoBannerProps) {
           <FlaskConical size={14} aria-hidden="true" />
           演示模式
         </span>
-        <span className="text-sky-300/80">{DEMO_SCENARIO_LABELS[demo.scenarioId]} · 数据仅保存在内存，不会写入真实记录</span>
+        <span className="text-sky-300/80">{DEMO_SCENARIO_LABELS[demo.scenarioId]} · 内存运行，不影响你的真实记录</span>
         <span className="ml-auto flex items-center gap-2">
           <button
             type="button"

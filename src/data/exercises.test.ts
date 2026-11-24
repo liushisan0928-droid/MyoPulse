@@ -4,8 +4,8 @@ import { createDemoScenario } from './scenarios';
 import { NOW, hoursAgo } from '../test/factories';
 
 describe('动作库启动校验', () => {
-  it('包含 25 个具体动作和 6 个粗估模板', () => {
-    expect(EXERCISE_COUNTS).toEqual({ exercises: 25, genericTemplates: 6, total: 31 });
+  it('包含 61 个具体动作和 6 个粗估模板', () => {
+    expect(EXERCISE_COUNTS).toEqual({ exercises: 61, genericTemplates: 6, total: 67 });
     expect(validateExerciseLibrary(EXERCISES)).toEqual([]);
   });
 

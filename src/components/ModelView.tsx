@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Search } from 'lucide-react';
 import { EXERCISES } from '../data/exercises';
 import { MUSCLES, MUSCLE_BY_ID } from '../data/muscles';
 import { getRecoveryFactors, getSleepFactor } from '../engine/simulator';
@@ -15,9 +17,73 @@ function weightText(weights: Partial<Record<MuscleId, number>>): string {
   return entries.map(([id, weight]) => `${MUSCLE_BY_ID[id as MuscleId].name} ${weight.toFixed(2)}`).join('、');
 }
 
-/** 模型细节：实时数值、恢复倍率、动作库权重透明查阅 + 变量影响方向与启发式边界声明。 */
+interface ReferenceGroup {
+  topic: string;
+  refs: string[];
+}
+
+const REFERENCE_GROUPS: ReferenceGroup[] = [
+  {
+    topic: '肌群恢复周期（大肌群 48–72h / 小肌群 24–48h）',
+    refs: [
+      'ACSM (2009). Progression Models in Resistance Training for Healthy Adults. Medicine & Science in Sports & Exercise.',
+      'Haff & Triplett (2016). Essentials of Strength Training and Conditioning (4th ed.). NSCA / Human Kinetics.',
+    ],
+  },
+  {
+    topic: '健身-疲劳双轨与超量恢复估算框架',
+    refs: [
+      'Banister et al. (1975). A systems model of training for athletic performance. Australian Journal of Sports Medicine.',
+    ],
+  },
+  {
+    topic: '有氧（跑步/爬楼等下肢冲击）对力量恢复的干扰效应',
+    refs: [
+      'Wilson et al. (2012). Concurrent training: a meta-analysis examining interference of aerobic and resistance exercises. Journal of Strength and Conditioning Research.',
+    ],
+  },
+  {
+    topic: '动作生物力学与协同肌区分（如深蹲对股四/臀大肌刺激高而腘绳肌参与低）',
+    refs: [
+      'Kubo et al. (2019). Effects of squat training with different depths on lower limb muscle volumes. European Journal of Applied Physiology.',
+    ],
+  },
+  {
+    topic: '睡眠限制降低肌原纤维蛋白合成速率（MyoPS）',
+    refs: [
+      'Saner et al. (2020). The effect of sleep restriction, with or without high-intensity interval exercise, on myofibrillar protein synthesis in healthy young men. The Journal of Physiology.',
+    ],
+  },
+  {
+    topic: '热量缺口抑制运动后肌肉蛋白合成（MPS）',
+    refs: [
+      'Pasiakos et al. (2010). Acute energy deprivation affects skeletal muscle protein synthesis and associated intracellular signaling proteins in physically active adults. The Journal of Nutrition.',
+    ],
+  },
+  {
+    topic: '蛋白质摄入与抗阻恢复拐点（约 1.6 g/kg/天）',
+    refs: [
+      'Morton et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. British Journal of Sports Medicine.',
+    ],
+  },
+];
+
+/** 模型与依据：实时数值、恢复倍率、67 条动作权重透明查阅 + 运动科学依据与工程边界。 */
 export default function ModelView({ simulation, scenario }: ModelViewProps) {
   const factors = getRecoveryFactors(scenario);
+  const [librarySearch, setLibrarySearch] = useState('');
+
+  const keyword = librarySearch.trim().toLowerCase();
+  const filteredExercises = EXERCISES.filter((exercise) => {
+    if (!keyword) return true;
+    const muscleNames = [...Object.keys(exercise.primaryWeights), ...Object.keys(exercise.secondaryWeights)]
+      .map((id) => MUSCLE_BY_ID[id as MuscleId].name);
+    return (
+      exercise.name.toLowerCase().includes(keyword)
+      || exercise.aliases.some((alias) => alias.toLowerCase().includes(keyword))
+      || muscleNames.some((name) => name.includes(keyword))
+    );
+  });
 
   return (
     <div className="space-y-4">
@@ -84,9 +150,22 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
       </section>
 
       <section aria-label="动作库权重查阅" className="panel p-4">
-        <h2 className="text-sm font-semibold text-slate-200">动作库权重（31 条，只读）</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-200">动作库权重（{EXERCISES.length} 条，只读）</h2>
+          <div className="relative ml-auto w-full sm:w-64">
+            <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+            <input
+              type="search"
+              value={librarySearch}
+              onChange={(event) => setLibrarySearch(event.target.value)}
+              placeholder="搜索动作、别名或肌群"
+              aria-label="搜索动作库"
+              className="w-full rounded-lg border border-line bg-ink/60 py-1.5 pl-8 pr-2.5 text-xs text-slate-200 placeholder:text-slate-600"
+            />
+          </div>
+        </div>
         <p className="mt-1 text-[11px] text-slate-500">
-          25 个具体动作 + 6 个大区域粗估模板。权重为工程启发式校准参数，表达相对关系，不是肌电实测值。
+          61 个具体动作 + 6 个大区域粗估模板。权重为工程启发式校准参数，表达相对关系，不是肌电实测值。
         </p>
         <div className="mt-3 max-h-[480px] overflow-auto">
           <table className="w-full min-w-[820px] text-left text-xs">
@@ -101,7 +180,7 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
               </tr>
             </thead>
             <tbody>
-              {EXERCISES.map((exercise) => (
+              {filteredExercises.map((exercise) => (
                 <tr key={exercise.exerciseId} className="border-b border-line/50 text-slate-300">
                   <td className="py-1.5 pr-3">{exercise.name}</td>
                   <td className="py-1.5 pr-3">{exercise.kind === 'generic_template' ? '粗估模板' : '具体动作'}</td>
@@ -111,35 +190,37 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
                   <td className="py-1.5 font-mono">{exercise.systemicLoad}</td>
                 </tr>
               ))}
+              {filteredExercises.length === 0 && (
+                <tr><td colSpan={6} className="py-4 text-center text-slate-500">没有匹配的动作。</td></tr>
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
-      <section aria-label="变量影响方向与模型边界" className="panel p-4">
-        <h2 className="text-sm font-semibold text-slate-200">变量影响方向说明与模型边界</h2>
-        <div className="mt-3 grid gap-4 text-xs leading-relaxed text-slate-400 lg:grid-cols-2">
-          <div>
-            <p className="font-medium text-slate-200">变量影响方向（仅方向性说明）</p>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5">
-              <li>睡眠时长增加 → 局部恢复速率假设上调；持续睡眠不足 5.5h → 触发准备度硬惩罚与红灯硬门槛。</li>
-              <li>热量盈余 → 恢复速率假设上调；热量缺口 → 下调。</li>
-              <li>蛋白质摄入充足 → 恢复速率假设上调；偏低 → 下调。</li>
-              <li>同次训练重复刺激同一肌群 → 边际递减汇总（第 1 贡献 100%、第 2 45%、第 3 及以后 20%），避免线性相加误报。</li>
-              <li>系统负荷按动作贡献降序以 100% / 40% / 20% 递减汇总，随时间线性恢复。</li>
-            </ul>
-          </div>
-          <div>
-            <p className="font-medium text-slate-200">启发式模型边界声明</p>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5">
-              <li>本模型是启发式情景推演工具，不是经过个体标定的生理测量工具，不提供医疗诊断，也不承诺精确预测真实恢复时间。</li>
-              <li>动作权重、基础恢复小时数 T_base、边际递减系数、有效刺激与覆盖阈值均为工程启发式校准参数，不是肌电实测或临床结论。</li>
-              <li>睡眠、热量、蛋白对恢复的影响方向参考一般运动科学共识；本页不提供具体文献引用，具体数值未经个体实验核验。</li>
-              <li>训练覆盖回顾仅基于已录入记录：未记录不代表未训练，不构成漏练或失衡判定。</li>
-              <li>组数、次数、负重、RIR、有氧配速与坡度未建模；胸上沿/下沿、股四头肌各头、腓肠肌/比目鱼肌等更细拆分不在本版范围。</li>
-            </ul>
-          </div>
+      <section aria-label="运动科学依据" className="panel p-4">
+        <h2 className="text-sm font-semibold text-slate-200">运动科学依据（按模型模块对应）</h2>
+        <div className="mt-3 space-y-3">
+          {REFERENCE_GROUPS.map((group) => (
+            <div key={group.topic} className="rounded-lg border border-line bg-ink/40 p-3">
+              <p className="text-xs font-medium text-slate-200">{group.topic}</p>
+              <ul className="mt-1.5 space-y-1">
+                {group.refs.map((ref) => (
+                  <li key={ref} className="text-[11px] leading-relaxed text-slate-400">{ref}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
+      </section>
+
+      <section aria-label="工程量化边界声明" className="panel p-4">
+        <h2 className="text-sm font-semibold text-slate-200">工程量化边界声明</h2>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-400">
+          <li>上述文献提供生理机制、变量选择与影响方向依据。</li>
+          <li>单动作权重、基础恢复小时数 T_base、同次训练边际递减系数（100% / 45% / 20%）与覆盖门槛属于将定性规律转化为可交互沙盘的启发式工程校准参数，不代表肌电实测值或个体临床预测。</li>
+          <li>组数、次数、RIR、负重及个体训练年限尚未纳入精细建模；DOMS、力量表现与组织修复并不同步，请始终结合热身反馈与主观疲劳度（RPE）综合决策。</li>
+        </ul>
       </section>
     </div>
   );

@@ -54,6 +54,8 @@ interface MuscleGroupProps {
   view: BodyView;
   result: MuscleSimulationResult;
   selected: boolean;
+  previewPrimary: boolean;
+  previewSecondary: boolean;
   gradientPrefix: string;
   onSelect: (id: MuscleId) => void;
   onHover: (hover: HoverState | null) => void;
@@ -65,6 +67,8 @@ function MuscleGroup({
   view,
   result,
   selected,
+  previewPrimary,
+  previewSecondary,
   gradientPrefix,
   onSelect,
   onHover,
@@ -83,6 +87,14 @@ function MuscleGroup({
   };
   const label = `${muscle.name}，${STAGE_LABELS[result.stage]}，疲劳 ${result.displayFatigue}%${result.isOverloaded ? '，超负荷积压' : ''}`;
 
+  // 录入预览高亮：主练亮青实线、协同琥珀虚线；不改变五态填充与解剖路径
+  const stroke = previewPrimary
+    ? '#67E8F9'
+    : previewSecondary
+      ? '#F59E0B'
+      : result.isOverloaded ? '#7F1D1D' : selected ? '#D9F9EE' : '#172738';
+  const strokeWidth = previewPrimary ? 0.95 : previewSecondary ? 0.8 : result.isOverloaded ? 0.75 : selected ? 0.58 : 0.32;
+
   return (
     <g
       className={`muscle-group stage-${result.stage}`}
@@ -90,13 +102,15 @@ function MuscleGroup({
       data-fatigue={result.displayFatigue}
       data-stage={result.stage}
       data-overloaded={result.isOverloaded || undefined}
+      data-preview={previewPrimary ? 'primary' : previewSecondary ? 'secondary' : undefined}
       role="button"
       tabIndex={0}
       aria-label={label}
       fill={`url(#${gradientPrefix}-${result.stage})`}
-      fillOpacity={STAGE_OPACITY[result.stage]}
-      stroke={result.isOverloaded ? '#7F1D1D' : selected ? '#D9F9EE' : '#172738'}
-      strokeWidth={result.isOverloaded ? 0.75 : selected ? 0.58 : 0.32}
+      fillOpacity={previewPrimary || previewSecondary ? 1 : STAGE_OPACITY[result.stage]}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+      strokeDasharray={previewSecondary ? '1.6 1' : undefined}
       strokeLinejoin="round"
       onClick={() => onSelect(id)}
       onKeyDown={handleKeyDown}
@@ -134,11 +148,13 @@ interface BodyFigureProps {
   view: BodyView;
   results: Record<MuscleId, MuscleSimulationResult>;
   selectedId: MuscleId;
+  previewPrimaryIds: MuscleId[];
+  previewSecondaryIds: MuscleId[];
   onSelect: (id: MuscleId) => void;
   onHover: (hover: HoverState | null) => void;
 }
 
-function BodyFigure({ view, results, selectedId, onSelect, onHover }: BodyFigureProps) {
+function BodyFigure({ view, results, selectedId, previewPrimaryIds, previewSecondaryIds, onSelect, onHover }: BodyFigureProps) {
   const reactId = useId();
   const gradientPrefix = `anatomy-${reactId.replace(/:/g, '')}`;
   const anatomy = view === 'front' ? ANTERIOR_ANATOMY : POSTERIOR_ANATOMY;
@@ -169,6 +185,8 @@ function BodyFigure({ view, results, selectedId, onSelect, onHover }: BodyFigure
         view={view}
         result={results[id]}
         selected={selectedId === id}
+        previewPrimary={previewPrimaryIds.includes(id)}
+        previewSecondary={previewSecondaryIds.includes(id)}
         gradientPrefix={gradientPrefix}
         onSelect={onSelect}
         onHover={onHover}
@@ -209,9 +227,12 @@ interface BodyMapSVGProps {
   results: Record<MuscleId, MuscleSimulationResult>;
   selectedId: MuscleId;
   onSelect: (id: MuscleId) => void;
+  /** 外部录入预览：抽屉点选动作时实时高亮主练（亮青）/协同（琥珀虚线），不改解剖路径。 */
+  previewPrimaryIds?: MuscleId[];
+  previewSecondaryIds?: MuscleId[];
 }
 
-export default function BodyMapSVG({ results, selectedId, onSelect }: BodyMapSVGProps) {
+export default function BodyMapSVG({ results, selectedId, onSelect, previewPrimaryIds = [], previewSecondaryIds = [] }: BodyMapSVGProps) {
   const [hover, setHover] = useState<HoverState | null>(null);
   const hoveredResult = hover ? results[hover.id] : null;
   const tooltipLeft = hover ? Math.min(hover.x + 16, window.innerWidth - 206) : 0;
@@ -219,9 +240,9 @@ export default function BodyMapSVG({ results, selectedId, onSelect }: BodyMapSVG
 
   return (
     <div className="relative flex w-full items-start justify-center gap-2 px-2 py-4 sm:gap-6 sm:px-5">
-      <BodyFigure view="front" results={results} selectedId={selectedId} onSelect={onSelect} onHover={setHover} />
+      <BodyFigure view="front" results={results} selectedId={selectedId} previewPrimaryIds={previewPrimaryIds} previewSecondaryIds={previewSecondaryIds} onSelect={onSelect} onHover={setHover} />
       <div className="mt-10 w-px self-stretch bg-line" aria-hidden="true" />
-      <BodyFigure view="back" results={results} selectedId={selectedId} onSelect={onSelect} onHover={setHover} />
+      <BodyFigure view="back" results={results} selectedId={selectedId} previewPrimaryIds={previewPrimaryIds} previewSecondaryIds={previewSecondaryIds} onSelect={onSelect} onHover={setHover} />
 
       {hover && hoveredResult && (
         <div

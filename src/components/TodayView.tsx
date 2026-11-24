@@ -20,6 +20,8 @@ interface TodayViewProps {
   deltaHours: number;
   playing: boolean;
   selectedMuscle: MuscleId;
+  previewPrimaryIds: MuscleId[];
+  previewSecondaryIds: MuscleId[];
   onSelectMuscle: (id: MuscleId) => void;
   onRecordMuscle: (id: MuscleId) => void;
   onRecordExercise: (exerciseId: string) => void;
@@ -38,6 +40,8 @@ export default function TodayView({
   deltaHours,
   playing,
   selectedMuscle,
+  previewPrimaryIds,
+  previewSecondaryIds,
   onSelectMuscle,
   onRecordMuscle,
   onRecordExercise,
@@ -77,7 +81,13 @@ export default function TodayView({
               </div>
             </div>
             <div className="mx-auto mt-2 max-w-[640px] rounded-lg border border-line/60 bg-ink/30">
-              <BodyMapSVG results={simulation.muscles} selectedId={selectedMuscle} onSelect={onSelectMuscle} />
+              <BodyMapSVG
+                results={simulation.muscles}
+                selectedId={selectedMuscle}
+                onSelect={onSelectMuscle}
+                previewPrimaryIds={previewPrimaryIds}
+                previewSecondaryIds={previewSecondaryIds}
+              />
             </div>
             <p className="mt-1 text-center text-[11px] text-slate-600">悬浮查看数值，点击或 Tab + Enter/Space 选中肌群查看详情</p>
           </section>
