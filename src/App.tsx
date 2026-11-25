@@ -12,7 +12,9 @@ import type { DemoScenarioId } from './data/scenarios';
 import { getTrainingDecision } from './engine/decision';
 import { simulateBodyState } from './engine/simulator';
 import {
+  calendarDefaultPerformedAtMs,
   clampDeltaHours,
+  localDayKey,
   lockAnchor,
   MAX_DELTA_HOURS,
   PLAY_STEP_MS,
@@ -58,6 +60,14 @@ export default function App({ clock = Date.now, storage }: AppProps) {
   const [drawerRequest, setDrawerRequest] = useState<DrawerRequest | null>(null);
   const [previewPrimaryIds, setPreviewPrimaryIds] = useState<MuscleId[]>([]);
   const [previewSecondaryIds, setPreviewSecondaryIds] = useState<MuscleId[]>([]);
+  const [selectedCalendarDay, setSelectedCalendarDay] = useState<string | null>(null);
+
+  /** 日历页 + 选中“过去日期”时，顶栏入口的新记录默认发生时间；今天/未来/其他视图均为 null（刚刚）。 */
+  const defaultPerformedAtMs = useMemo(() => {
+    if (tab !== 'calendar' || !selectedCalendarDay) return null;
+    if (selectedCalendarDay >= localDayKey(clock())) return null;
+    return calendarDefaultPerformedAtMs(selectedCalendarDay, clock());
+  }, [tab, selectedCalendarDay, clock]);
 
   const handlePreviewChange = useCallback((primaryIds: MuscleId[], secondaryIds: MuscleId[]) => {
     setPreviewPrimaryIds(primaryIds);
@@ -192,8 +202,16 @@ export default function App({ clock = Date.now, storage }: AppProps) {
   }, [openDrawer]);
 
   const handleRepeatSession = useCallback((session: WorkoutSession) => {
+    // 再练一次：回到今日画布并展开抽屉预览，动作与强度原样回填、时间自动为当前
+    setTab('today');
     openDrawer({ repeat: session.exercises });
   }, [openDrawer]);
+
+  /** 就地补录：按选中日期打开记录面板并显式预填该日（未来日期由调用方拦截）。 */
+  const handleBackfillDay = useCallback((day: string) => {
+    const at = calendarDefaultPerformedAtMs(day, clock());
+    openDrawer({ performedAtMs: at ?? undefined });
+  }, [clock, openDrawer]);
 
   return (
     <div className="min-h-screen">
@@ -219,7 +237,7 @@ export default function App({ clock = Date.now, storage }: AppProps) {
         />
       )}
 
-      <main className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6">
+      <main className="mx-auto max-w-[1400px] px-6 py-5 sm:px-8">
         {tab === 'today' && (
           <TodayView
             simulation={simulation}
@@ -247,35 +265,38 @@ export default function App({ clock = Date.now, storage }: AppProps) {
             isDemo={appState.mode === 'demo'}
             liveState={appState.live}
             ignored={activeIgnored}
+            selectedDay={selectedCalendarDay}
+            onSelectedDayChange={setSelectedCalendarDay}
             onToggleIgnored={handleToggleIgnored}
             onDelete={handleDeleteSession}
             onRepeat={handleRepeatSession}
+            onBackfillDay={handleBackfillDay}
             onImportBackup={handleImportBackup}
           />
         )}
       </main>
 
-      <footer className="mx-auto max-w-[1400px] px-4 pb-6 pt-2 text-[11px] leading-relaxed text-slate-600 sm:px-6">
+      <footer className="mx-auto max-w-[1400px] px-6 pb-6 pt-2 text-[11px] leading-relaxed t3 sm:px-8">
         MyoPulse · 启发式训练恢复推演沙盘｜数据仅保存于本机浏览器｜非医疗诊断或个体生理实测
       </footer>
 
       {modelOpen && (
         <div className="fixed inset-0 z-40 overflow-y-auto bg-ink" role="dialog" aria-modal="true" aria-label="模型与依据">
-          <div className="sticky top-0 z-10 border-b border-line bg-panel/95">
-            <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-4 py-3 sm:px-6">
-              <h2 className="text-base font-semibold text-slate-100">模型与依据</h2>
+          <div className="hairline-b sticky top-0 z-10 bg-panel/95 backdrop-blur">
+            <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-6 py-3 sm:px-8">
+              <h2 className="serif text-[26px] t1">模型与依据</h2>
               <button
                 type="button"
                 onClick={() => setModelOpen(false)}
                 aria-label="关闭模型与依据"
-                className="ml-auto flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs text-slate-300 hover:border-slate-600"
+                className="btn-outline ml-auto"
               >
                 <X size={14} aria-hidden="true" />
                 关闭
               </button>
             </div>
           </div>
-          <div className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6">
+          <div className="mx-auto max-w-[1400px] space-y-6 px-6 py-5 sm:px-8">
             <ModelView simulation={simulation} scenario={activeScenario} />
           </div>
         </div>
@@ -290,6 +311,7 @@ export default function App({ clock = Date.now, storage }: AppProps) {
         isDemo={appState.mode === 'demo'}
         activeSessions={activeSessions}
         activeScenario={activeScenario}
+        defaultPerformedAtMs={defaultPerformedAtMs}
         onSave={handleSaveSession}
         onPreviewChange={handlePreviewChange}
       />

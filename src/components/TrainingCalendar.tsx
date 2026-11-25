@@ -13,18 +13,21 @@ interface TrainingCalendarProps {
   isDemo: boolean;
   liveState: PersistedState;
   ignored: MuscleId[];
+  selectedDay: string | null;
+  onSelectedDayChange: (day: string | null) => void;
   onToggleIgnored: (muscleId: MuscleId) => void;
   onDelete: (sessionId: string) => void;
   onRepeat: (session: WorkoutSession) => void;
+  onBackfillDay: (day: string) => void;
   onImportBackup: (json: string) => boolean;
 }
 
 type SessionCategory = 'strength' | 'cardio' | 'mixed';
 
 const CATEGORY_DOTS: { id: SessionCategory; label: string; color: string }[] = [
-  { id: 'strength', label: '力量', color: '#34D399' },
-  { id: 'cardio', label: '有氧', color: '#38BDF8' },
-  { id: 'mixed', label: '混合', color: '#FBBF24' },
+  { id: 'strength', label: '力量', color: '#5C6F5D' },
+  { id: 'cardio', label: '有氧', color: '#1B3449' },
+  { id: 'mixed', label: '混合', color: '#B07A2E' },
 ];
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
@@ -50,14 +53,16 @@ export default function TrainingCalendar({
   isDemo,
   liveState,
   ignored,
+  selectedDay,
+  onSelectedDayChange,
   onToggleIgnored,
   onDelete,
   onRepeat,
+  onBackfillDay,
   onImportBackup,
 }: TrainingCalendarProps) {
   const today = new Date(realNowMs);
   const [monthCursor, setMonthCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<WorkoutSession | null>(null);
   const [pendingImport, setPendingImport] = useState<{ json: string; sessionCount: number } | null>(null);
   const [backupMessage, setBackupMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -86,6 +91,11 @@ export default function TrainingCalendar({
   }, [monthCursor]);
 
   const todayKey = dayKeyOf(realNowMs);
+  const padDate = (value: string): [number, number] => {
+    const parts = value.split('-').map(Number);
+    return [parts[1] ?? 0, parts[2] ?? 0];
+  };
+
   const isCurrentMonth = monthCursor.year === today.getFullYear() && monthCursor.month === today.getMonth();
 
   const shiftMonth = (delta: number) => {
@@ -135,38 +145,38 @@ export default function TrainingCalendar({
   };
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="space-y-4">
-        <section aria-label="月度训练日历" className="panel p-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-200">
+    <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="space-y-6">
+        <section aria-label="月度训练日历">
+          <div className="hairline-ink-b flex items-center gap-2 pb-2">
+            <h2 className="serif text-[26px] t1">
               {monthCursor.year} 年 {monthCursor.month + 1} 月
             </h2>
             <div className="ml-auto flex items-center gap-1">
               {!isCurrentMonth && (
                 <button
                   type="button"
-                  onClick={() => { setMonthCursor({ year: today.getFullYear(), month: today.getMonth() }); setSelectedDay(null); }}
-                  className="rounded-md px-2 py-1 text-[11px] text-slate-400 hover:text-slate-200"
+                  onClick={() => { setMonthCursor({ year: today.getFullYear(), month: today.getMonth() }); onSelectedDayChange(null); }}
+                  className="btn-ghost"
                 >
                   回到本月
                 </button>
               )}
-              <button type="button" aria-label="上个月" onClick={() => shiftMonth(-1)} className="rounded-lg border border-line p-1.5 text-slate-300 hover:border-slate-600">
-                <ChevronLeft size={14} />
+              <button type="button" aria-label="上个月" onClick={() => shiftMonth(-1)} className="btn-ghost">
+                <ChevronLeft size={15} />
               </button>
-              <button type="button" aria-label="下个月" onClick={() => shiftMonth(1)} className="rounded-lg border border-line p-1.5 text-slate-300 hover:border-slate-600">
-                <ChevronRight size={14} />
+              <button type="button" aria-label="下个月" onClick={() => shiftMonth(1)} className="btn-ghost">
+                <ChevronRight size={15} />
               </button>
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] text-slate-500">
+          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] t3">
             {WEEKDAYS.map((day) => <span key={day}>{day}</span>)}
           </div>
           <div className="mt-1 grid grid-cols-7 gap-1">
             {calendarCells.map((key, index) => {
-              if (key === null) return <span key={`blank-${index}`} className="min-h-[44px]" />;
+              if (key === null) return <span key={`blank-${index}`} className="min-h-[46px]" />;
               const daySessions = sessionsByDay.get(key) ?? [];
               const categories = [...new Set(daySessions.map(categorize))];
               const dayNumber = Number(key.slice(8));
@@ -178,16 +188,16 @@ export default function TrainingCalendar({
                   type="button"
                   aria-pressed={isSelected}
                   aria-label={`${key}，${daySessions.length} 条训练`}
-                  onClick={() => setSelectedDay((current) => (current === key ? null : key))}
-                  className={`flex min-h-[44px] flex-col items-center rounded-lg border py-1.5 ${
+                  onClick={() => onSelectedDayChange(selectedDay === key ? null : key)}
+                  className={`flex min-h-[46px] flex-col items-center rounded-md border py-1.5 transition-colors ${
                     isSelected
-                      ? 'border-emerald-500/60 bg-emerald-500/10'
+                      ? 'border-[#202020] bg-[#ECE6DC]'
                       : isToday
-                        ? 'border-slate-500 bg-ink/50'
-                        : 'border-line/60 bg-ink/30 hover:border-slate-600'
+                        ? 'border-[#c9c4ba] bg-transparent'
+                        : 'border-transparent hover:border-[#c9c4ba]'
                   }`}
                 >
-                  <span className={`text-xs ${isToday ? 'font-semibold text-emerald-300' : 'text-slate-300'}`}>{dayNumber}</span>
+                  <span className={`mono text-xs ${isToday ? 'font-semibold t1' : 't2'}`}>{dayNumber}</span>
                   <span className="mt-1 flex h-1.5 items-center gap-0.5">
                     {categories.map((category) => (
                       <span
@@ -202,7 +212,7 @@ export default function TrainingCalendar({
               );
             })}
           </div>
-          <div className="mt-2 flex items-center gap-3 text-[10px] text-slate-500">
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] t3">
             {CATEGORY_DOTS.map(({ id, label, color }) => (
               <span key={id} className="flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
@@ -213,18 +223,29 @@ export default function TrainingCalendar({
           </div>
         </section>
 
-        <section aria-label="历史训练记录" className="panel p-4">
+        <section aria-label="历史训练记录" className="hairline-t pt-4">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-200">历史记录</h2>
-            <span className="text-[11px] text-slate-500">
+            <h2 className="serif text-[24px] t1">历史记录</h2>
+            <span className="text-[11px] t3">
               {selectedDay ? `${selectedDay} · ${visibleSessions.length} 条` : `共 ${sessions.length} 条`}
             </span>
+            {selectedDay && selectedDay <= todayKey && (() => {
+              const [month, day] = padDate(selectedDay);
+              return (
+                <button type="button" onClick={() => onBackfillDay(selectedDay)} className="btn-primary text-xs">
+                  {selectedDay === todayKey ? '+ 记录今日训练' : `+ 补录 ${month}月${day}日 训练`}
+                </button>
+              );
+            })()}
+            {selectedDay && selectedDay > todayKey && (
+              <span className="text-[11px] t3">未来日期暂不支持记录</span>
+            )}
             <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
                 disabled={isDemo}
                 onClick={handleExport}
-                className="flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[11px] text-slate-300 hover:border-slate-600 disabled:cursor-not-allowed disabled:opacity-35"
+                className="btn-outline disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Download size={12} aria-hidden="true" />
                 导出
@@ -233,7 +254,7 @@ export default function TrainingCalendar({
                 type="button"
                 disabled={isDemo}
                 onClick={() => fileRef.current?.click()}
-                className="flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[11px] text-slate-300 hover:border-slate-600 disabled:cursor-not-allowed disabled:opacity-35"
+                className="btn-outline disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Upload size={12} aria-hidden="true" />
                 导入
@@ -252,33 +273,33 @@ export default function TrainingCalendar({
               />
             </div>
           </div>
-          {isDemo && <p className="mt-1 text-[11px] text-sky-300">演示模式已禁用导出与导入，避免演示数据被误当成真实备份。</p>}
+          {isDemo && <p className="mt-1 text-[11px] text-[#43568F]">演示模式已禁用导出与导入，避免演示数据被误当成真实备份。</p>}
           {backupMessage && (
-            <p role="status" className={`mt-1 text-[11px] ${backupMessage.kind === 'ok' ? 'text-emerald-300' : 'text-red-300'}`}>
+            <p role="status" className={`mt-1 text-[11px] ${backupMessage.kind === 'ok' ? 'text-[#5C6F5D]' : 'text-[#A84B3F]'}`}>
               {backupMessage.text}
             </p>
           )}
 
           {groupedHistory.length === 0 ? (
-            <p className="mt-4 rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs text-slate-500">
+            <p className="mt-4 rounded-md border border-dashed border-[#c9c4ba] px-3 py-6 text-center text-xs t3">
               {selectedDay ? '当天没有训练记录。' : '暂无训练记录，点击右上角「+ 记录训练」开始。'}
             </p>
           ) : (
             <div className="mt-3 max-h-[520px] space-y-4 overflow-y-auto pr-1">
               {groupedHistory.map(([date, dateSessions]) => (
                 <div key={date}>
-                  <p className="text-xs font-medium text-slate-400">{date}</p>
-                  <ul className="mt-1.5 space-y-1.5">
+                  <p className="text-xs font-medium t3">{date}</p>
+                  <ul className="mt-1.5">
                     {dateSessions.map((session) => (
-                      <li key={session.id} className="rounded-lg border border-line bg-ink/40 p-2.5" data-session-id={session.id}>
+                      <li key={session.id} className="hairline-soft-b py-2.5" data-session-id={session.id}>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs text-slate-300">{formatTime(session.performedAt)}</span>
-                          {session.note && <span className="min-w-0 flex-1 truncate text-xs text-slate-500">{session.note}</span>}
-                          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                          <span className="mono text-xs t1">{formatTime(session.performedAt)}</span>
+                          {session.note && <span className="min-w-0 flex-1 truncate text-xs t3">{session.note}</span>}
+                          <div className="ml-auto flex shrink-0 items-center gap-2.5">
                             <button
                               type="button"
                               onClick={() => onRepeat(session)}
-                              className="flex items-center gap-1 rounded border border-emerald-500/40 px-1.5 py-0.5 text-[11px] text-emerald-300 hover:bg-emerald-500/10"
+                              className="flex items-center gap-1 text-[11px] text-[#1B3449] hover:underline"
                             >
                               <RotateCcw size={11} aria-hidden="true" />
                               再练一次
@@ -287,18 +308,18 @@ export default function TrainingCalendar({
                               type="button"
                               aria-label={`删除 ${formatTime(session.performedAt)} 的训练`}
                               onClick={() => setPendingDelete(session)}
-                              className="flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-[11px] text-slate-500 hover:border-red-500/40 hover:text-red-300"
+                              className="flex items-center gap-1 text-[11px] t3 hover:text-[#A84B3F]"
                             >
                               <Trash2 size={11} aria-hidden="true" />
                               删除
                             </button>
                           </div>
                         </div>
-                        <div className="mt-1.5 flex flex-wrap gap-1">
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
                           {session.exercises.map((exercise, index) => (
-                            <span key={`${exercise.exerciseId}-${index}`} className="rounded border border-line/70 bg-ink/50 px-1.5 py-0.5 text-[10px] text-slate-400">
+                            <span key={`${exercise.exerciseId}-${index}`} className="text-[11px] t2">
                               {exercise.name}
-                              <span className="ml-1 text-slate-600">{INTENSITY_LABELS[exercise.intensity]}</span>
+                              <span className="ml-1 t3">{INTENSITY_LABELS[exercise.intensity]}</span>
                             </span>
                           ))}
                         </div>

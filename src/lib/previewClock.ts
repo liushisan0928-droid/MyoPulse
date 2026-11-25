@@ -27,3 +27,20 @@ export function clampDeltaHours(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.min(MAX_DELTA_HOURS, Math.max(0, Math.round(value)));
 }
+
+/** 本地日期 key（YYYY-MM-DD），与训练日历口径一致。 */
+export function localDayKey(ms: number): string {
+  const date = new Date(ms);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** 日历选中日期 → 新记录默认发生时间：取该日的当前时分，并严格钳制 <= nowMs。 */
+export function calendarDefaultPerformedAtMs(dayKey: string | null, nowMs: number): number | null {
+  if (!dayKey) return null;
+  const parts = dayKey.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((value) => !Number.isFinite(value))) return null;
+  const now = new Date(nowMs);
+  const at = new Date(parts[0], parts[1] - 1, parts[2], now.getHours(), now.getMinutes(), 0, 0).getTime();
+  return Math.min(at, nowMs);
+}

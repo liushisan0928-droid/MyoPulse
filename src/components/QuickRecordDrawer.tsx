@@ -31,6 +31,8 @@ export interface DrawerRequest {
   exerciseId?: string;
   muscleId?: MuscleId;
   repeat?: LoggedExercise[];
+  /** 就地补录入口带来的显式发生时间（如日历选中日期），仅在全新草稿时生效。 */
+  performedAtMs?: number;
 }
 
 interface QuickRecordDrawerProps {
@@ -42,6 +44,8 @@ interface QuickRecordDrawerProps {
   isDemo: boolean;
   activeSessions: WorkoutSession[];
   activeScenario: LifestyleScenario;
+  /** 日历选中日期带来的默认发生时间；仅在全新草稿时应用，不回填已有草稿与“再练一次”。 */
+  defaultPerformedAtMs: number | null;
   /** 返回是否已可靠接收；失败时保留表单以便重试。 */
   onSave: (session: WorkoutSession) => boolean;
   onPreviewChange: (primaryIds: MuscleId[], secondaryIds: MuscleId[]) => void;
@@ -59,8 +63,8 @@ function ExerciseInfo({ exercise }: { exercise: ExerciseDefinition }) {
   const primary = Object.entries(exercise.primaryWeights).filter(([, w]) => w > 0);
   const secondary = Object.entries(exercise.secondaryWeights).filter(([, w]) => w > 0);
   return (
-    <div className="col-span-2 rounded-lg border border-line bg-ink/60 p-2.5 text-[11px] leading-relaxed text-slate-400">
-      <p className="text-slate-300">
+    <div className="col-span-2 rounded-md bg-[#f0ede7] p-2.5 text-[11px] leading-relaxed t2">
+      <p className="t1">
         主要练到：{primary.map(([id, w]) => `${MUSCLE_BY_ID[id as MuscleId].name} ${w.toFixed(2)}`).join('、')}
       </p>
       <p className="mt-0.5">
@@ -68,14 +72,14 @@ function ExerciseInfo({ exercise }: { exercise: ExerciseDefinition }) {
           ? secondary.map(([id, w]) => `${MUSCLE_BY_ID[id as MuscleId].name} ${w.toFixed(2)}`).join('、')
           : '无'}
       </p>
-      <p className="mt-0.5 text-slate-500">
+      <p className="mt-0.5 t3">
         稳定与说明：{exercise.stabilizerNotes.join('；')}（仅教育说明，不计疲劳）
       </p>
     </div>
   );
 }
 
-/** 全局非遮挡式右侧快捷记录抽屉（UI-UX-SPEC v2.3.2 §2.3）。 */
+/** 全局非遮挡式右侧快捷记录抽屉（Oura 纸面编辑风）。 */
 export default function QuickRecordDrawer({
   open,
   onClose,
@@ -85,6 +89,7 @@ export default function QuickRecordDrawer({
   isDemo,
   activeSessions,
   activeScenario,
+  defaultPerformedAtMs,
   onSave,
   onPreviewChange,
 }: QuickRecordDrawerProps) {
@@ -103,9 +108,14 @@ export default function QuickRecordDrawer({
 
   // 外部带入请求：每个令牌只处理一次（StrictMode 安全）
   const lastToken = useRef<number | null>(null);
+  const lastRequestToken = useRef<number | null>(null);
   useEffect(() => {
     if (!request || request.token === lastToken.current) return;
     lastToken.current = request.token;
+    // 显式预填时间（如就地补录按钮）
+    if (request.performedAtMs != null) {
+      setTimeValue(toDatetimeLocalValue(request.performedAtMs));
+    }
     if (request.repeat) {
       const copies = request.repeat.map((item) => ({ ...item, primaryWeights: { ...item.primaryWeights }, secondaryWeights: { ...item.secondaryWeights } }));
       const check = validateSessionComposition(copies);
@@ -113,16 +123,23 @@ export default function QuickRecordDrawer({
         setItems(copies);
         setDraftId(createSessionId());
         setUnifiedIntensity(copies[0]?.intensity ?? 'medium');
-        setTimeValue(null);
+        // 再练一次：时间自动为当前（刚刚），显式预填优先
+        if (request.performedAtMs == null) setTimeValue(null);
         setNote('');
         setError(null);
       }
     } else if (request.exerciseId) {
       const definition = EXERCISE_BY_ID[request.exerciseId];
       if (definition) tryAdd(definition);
+      if (request.performedAtMs == null) setTimeValue(null);
     } else if (request.muscleId) {
       setTag(MUSCLE_BY_ID[request.muscleId].region);
+      if (request.performedAtMs == null) setTimeValue(null);
+    } else if (request.performedAtMs == null) {
+      // 纯「+ 记录训练」按钮：回落到刚刚
+      setTimeValue(null);
     }
+    lastRequestToken.current = request.token;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request?.token]);
 
@@ -136,6 +153,21 @@ export default function QuickRecordDrawer({
     onPreviewChange(primaryIds, secondaryIds);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, open]);
+
+  // 日历选中日期 → 全新草稿的默认发生时间（该日当前时分）；已有草稿或“再练一次”不回填
+  useEffect(() => {
+    if (!open) return;
+    const freshExplicit = request && request.performedAtMs != null && request.token === lastRequestToken.current;
+    if (freshExplicit) return;
+    if (items.length > 0) return;
+    if (defaultPerformedAtMs !== null && timeValue === null) {
+      setTimeValue(toDatetimeLocalValue(defaultPerformedAtMs));
+    } else if (defaultPerformedAtMs === null && timeValue !== null) {
+      // 今日状态/未选日期 → 全新草稿默认回到“刚刚”
+      setTimeValue(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, defaultPerformedAtMs]);
 
   useEffect(() => {
     if (!toast) return;
@@ -258,45 +290,44 @@ export default function QuickRecordDrawer({
   };
 
   const timeLabel = performedAtMs !== null && Number.isFinite(performedAtMs)
-    ? new Date(performedAtMs).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+    ? toDatetimeLocalValue(performedAtMs).replace('T', ' ')
     : '刚刚';
 
   return (
     <aside
       aria-label="快捷记录抽屉"
       aria-hidden={!open}
-      className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-line bg-panel shadow-2xl sm:w-[440px]"
+      className="drawer-slide fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-line bg-panel shadow-xl sm:w-[420px]"
       style={{
         transform: open ? 'translateX(0)' : 'translateX(100%)',
         visibility: open ? 'visible' : 'hidden',
-        transition: 'transform 200ms ease, visibility 200ms',
       }}
     >
-      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-        <h2 className="text-sm font-semibold text-slate-100">记录训练</h2>
-        {isDemo && <span className="text-[11px] text-sky-300">演示模式 · 仅写入内存</span>}
+      <div className="hairline-ink-b flex items-baseline gap-2 px-5 py-4">
+        <h2 className="serif text-[26px] t1">记录训练</h2>
+        {isDemo && <span className="text-[11px] text-[#43568F]">演示模式 · 仅写入内存</span>}
         <button
           type="button"
           onClick={onClose}
           aria-label="关闭记录抽屉"
-          className="ml-auto rounded-lg border border-line p-1.5 text-slate-400 hover:border-slate-600"
+          className="btn-ghost ml-auto"
         >
           <X size={15} />
         </button>
       </div>
 
       {toast && (
-        <p role="status" className="border-b border-line bg-ink/60 px-4 py-2 text-[11px] text-amber-200">{toast}</p>
+        <p role="status" className="fade-in border-b border-line bg-[#EFE7DA] px-5 py-2 text-[11px] text-[#8A5A2B]">{toast}</p>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
         <div className="flex gap-1.5 overflow-x-auto pb-1" aria-label="一键分化组合">
           {SPLIT_COMBOS.map((combo) => (
             <button
               key={combo.id}
               type="button"
               onClick={() => applyCombo(combo)}
-              className="shrink-0 rounded-full border border-line bg-ink/50 px-3 py-1.5 text-xs text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300"
+              className="shrink-0 rounded-full border border-[#c9c4ba] px-3 py-1.5 text-xs t2 hover:border-[#202020] hover:t1"
             >
               {combo.label}
             </button>
@@ -304,14 +335,14 @@ export default function QuickRecordDrawer({
         </div>
 
         <div className="relative mt-2">
-          <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+          <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 t3" aria-hidden="true" />
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="搜索动作名称或别名"
             aria-label="搜索动作"
-            className="w-full rounded-lg border border-line bg-ink/60 py-2 pl-8 pr-2.5 text-xs text-slate-200 placeholder:text-slate-600"
+            className="w-full rounded-md border border-line bg-[#f0ede7] py-2 pl-8 pr-2.5 text-xs t1 placeholder:text-[#a9a49a]"
           />
         </div>
 
@@ -322,10 +353,10 @@ export default function QuickRecordDrawer({
               type="button"
               aria-pressed={tag === id}
               onClick={() => setTag(id)}
-              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] ${
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] transition-colors ${
                 tag === id
-                  ? 'bg-emerald-500/15 font-medium text-emerald-300'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'font-semibold t1 underline underline-offset-[5px]'
+                  : 't3 hover:t1'
               }`}
             >
               {label}
@@ -353,20 +384,20 @@ export default function QuickRecordDrawer({
                       toggleExercise(exercise);
                     }
                   }}
-                  className={`relative cursor-pointer rounded-lg border p-2.5 pr-7 ${
+                  className={`relative cursor-pointer rounded-md border p-2.5 pr-7 transition-colors ${
                     selected
-                      ? 'border-emerald-500/60 bg-emerald-500/[0.08]'
-                      : 'border-line bg-ink/40 hover:border-slate-600'
+                      ? 'border-[#202020] bg-[#ECE6DC]'
+                      : 'border-transparent bg-[#f0ede7] hover:border-[#c9c4ba]'
                   }`}
                 >
-                  <p className="text-xs font-medium leading-snug text-slate-100">{exercise.name}</p>
-                  <p className="mt-1 text-[10px] leading-snug text-slate-500">
+                  <p className="text-xs font-medium leading-snug t1">{exercise.name}</p>
+                  <p className="mt-1 text-[10px] leading-snug t3">
                     {primaryNames}
-                    {exercise.kind === 'generic_template' && <span className="text-amber-300/80"> · 粗估</span>}
-                    {exercise.category === 'cardio' && <span className="text-sky-300/80"> · 有氧</span>}
+                    {exercise.kind === 'generic_template' && <span className="text-[#8A5A2B]"> · 粗估</span>}
+                    {exercise.category === 'cardio' && <span className="text-[#1B3449]"> · 有氧</span>}
                   </p>
                   {selected && (
-                    <Check size={13} className="absolute right-2 top-2 text-emerald-400" aria-hidden="true" />
+                    <Check size={13} className="absolute right-2 top-2 t1" aria-hidden="true" />
                   )}
                   <button
                     type="button"
@@ -375,7 +406,7 @@ export default function QuickRecordDrawer({
                       event.stopPropagation();
                       setInfoId((current) => (current === exercise.exerciseId ? null : exercise.exerciseId));
                     }}
-                    className={`absolute bottom-2 right-1.5 rounded p-0.5 ${infoId === exercise.exerciseId ? 'text-emerald-300' : 'text-slate-600 hover:text-slate-300'}`}
+                    className={`absolute bottom-2 right-1.5 rounded p-0.5 ${infoId === exercise.exerciseId ? 't1' : 'text-[#b9b4a9] hover:t1'}`}
                   >
                     <Info size={13} />
                   </button>
@@ -385,17 +416,17 @@ export default function QuickRecordDrawer({
             );
           })}
           {visibleExercises.length === 0 && (
-            <p className="col-span-2 px-2 py-4 text-xs text-slate-500">没有匹配的动作，换个关键词或标签试试。</p>
+            <p className="col-span-2 px-2 py-4 text-xs t3">没有匹配的动作，换个关键词或标签试试。</p>
           )}
         </div>
 
         {items.length > 0 && (
-          <div className="mt-3 rounded-lg border border-line bg-ink/40 p-2.5" aria-label="已选动作与协同预览">
-            <p className="text-xs font-medium text-slate-200">已选 {items.length} 个动作</p>
-            <ul className="mt-1.5 space-y-1">
+          <div className="mt-3 border-t border-line pt-2.5" aria-label="已选动作与协同预览">
+            <p className="text-xs font-medium t1">已选 {items.length} 个动作</p>
+            <ul className="mt-1.5">
               {items.map((item, index) => (
-                <li key={`${item.exerciseId}-${index}`} className="flex items-center gap-1.5">
-                  <span className="min-w-0 flex-1 truncate text-[11px] text-slate-300">{item.name}</span>
+                <li key={`${item.exerciseId}-${index}`} className="hairline-soft-b flex items-center gap-1.5 py-1.5">
+                  <span className="min-w-0 flex-1 truncate text-[11px] t1">{item.name}</span>
                   <select
                     value={item.intensity}
                     aria-label={`${item.name} 强度`}
@@ -403,7 +434,7 @@ export default function QuickRecordDrawer({
                       const intensity = event.target.value as Intensity;
                       setItems((current) => current.map((entry, i) => (i === index ? { ...entry, intensity } : entry)));
                     }}
-                    className="rounded border border-line bg-ink/60 px-1 py-0.5 text-[10px] text-slate-200"
+                    className="rounded border border-line bg-panel px-1 py-0.5 text-[10px] t1"
                   >
                     {INTENSITY_OPTIONS.map((intensity) => (
                       <option key={intensity} value={intensity}>{INTENSITY_LABELS[intensity]}</option>
@@ -413,7 +444,7 @@ export default function QuickRecordDrawer({
                     type="button"
                     aria-label={`移除 ${item.name}`}
                     onClick={() => setItems((current) => current.filter((_, i) => i !== index))}
-                    className="rounded p-0.5 text-slate-500 hover:text-red-300"
+                    className="rounded p-0.5 t3 hover:text-[#A84B3F]"
                   >
                     <Trash2 size={12} />
                   </button>
@@ -421,36 +452,36 @@ export default function QuickRecordDrawer({
               ))}
             </ul>
             {preview && (
-              <div className="mt-2 border-t border-line/60 pt-2 text-[11px] leading-relaxed text-slate-400">
+              <div className="mt-2 text-[11px] leading-relaxed t2">
                 <p>
-                  <span className="text-slate-300">本次主练：</span>
+                  <span className="t1">本次主练：</span>
                   {MUSCLES.filter(({ id }) => preview.load.primaryMuscles.has(id))
                     .map(({ id, name }) => `${name} +${preview.load.addedFatigue[id].toFixed(1)}`)
                     .join('、')}
                 </p>
                 <p className="mt-0.5">
-                  <span className="text-slate-300">协同带到：</span>
+                  <span className="t1">协同带到：</span>
                   {MUSCLES.filter(({ id }) => !preview.load.primaryMuscles.has(id) && preview.load.addedFatigue[id] > 0)
                     .map(({ id, name }) => `${name} +${preview.load.addedFatigue[id].toFixed(1)}`)
                     .join('、') || '无'}
                 </p>
                 {preview.risks.length > 0 && (
-                  <ul className="mt-1 space-y-0.5 text-amber-300">
+                  <ul className="mt-1 space-y-0.5 text-[#B07A2E]">
                     {preview.risks.map((risk) => (
                       <li key={`${risk.pattern}-${risk.primaryMuscle}`}>· {risk.message}</li>
                     ))}
                   </ul>
                 )}
-                <p className="mt-1 text-[10px] text-slate-600">人体图预览：亮青描边 = 主练，琥珀虚线 = 协同</p>
+                <p className="mt-1 text-[10px] t3">人体图预览：亮蓝实线 = 主练，赭黄虚线 = 协同</p>
               </div>
             )}
           </div>
         )}
       </div>
 
-      <div className="border-t border-line px-4 py-3">
+      <div className="hairline-t px-5 py-3">
         <div className="flex items-center gap-1.5" role="group" aria-label="统一强度">
-          <span className="text-[11px] text-slate-500">统一强度</span>
+          <span className="text-[11px] t3">统一强度</span>
           {INTENSITY_OPTIONS.map((intensity) => (
             <button
               key={intensity}
@@ -460,10 +491,10 @@ export default function QuickRecordDrawer({
                 setUnifiedIntensity(intensity);
                 setItems((current) => current.map((item) => ({ ...item, intensity })));
               }}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] ${
+              className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
                 unifiedIntensity === intensity
-                  ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
-                  : 'border-line text-slate-400 hover:border-slate-600'
+                  ? 'border-[#202020] bg-[#202020] text-[#fbf9f6]'
+                  : 'border-[#c9c4ba] t2 hover:border-[#202020]'
               }`}
             >
               {INTENSITY_LABELS[intensity]}
@@ -471,40 +502,40 @@ export default function QuickRecordDrawer({
           ))}
         </div>
 
-        <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">
+        <div className="mt-2.5 flex items-center gap-2 text-[11px] t2">
           <span>时间：{timeLabel}</span>
           <button
             type="button"
             onClick={() => setTimeExpanded((expanded) => !expanded)}
-            className="flex items-center gap-0.5 text-emerald-300 hover:text-emerald-200"
+            className="flex items-center gap-0.5 text-[#1B3449] hover:underline"
           >
             修改
-            <ChevronDown size={11} className={timeExpanded ? 'rotate-180' : ''} aria-hidden="true" />
+            <ChevronDown size={11} className={`transition-transform ${timeExpanded ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
-          <span className="text-slate-700">|</span>
+          <span className="t3">|</span>
           <button
             type="button"
             onClick={() => setNoteExpanded((expanded) => !expanded)}
-            className="flex items-center gap-0.5 text-slate-400 hover:text-slate-200"
+            className="flex items-center gap-0.5 t2 hover:t1"
           >
             <Plus size={11} aria-hidden="true" />
             备注
           </button>
         </div>
         {timeExpanded && (
-          <div className="mt-1.5 flex gap-1.5">
+          <div className="fade-in mt-1.5 flex gap-1.5">
             <input
               type="datetime-local"
               value={timeValue ?? toDatetimeLocalValue(nowMs)}
               max={toDatetimeLocalValue(nowMs)}
               aria-label="训练发生时间"
               onChange={(event) => setTimeValue(event.target.value)}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-ink/60 px-2 py-1.5 text-[11px] text-slate-200"
+              className="min-w-0 flex-1 rounded-md border border-line bg-panel px-2 py-1.5 text-[11px] t1"
             />
             <button
               type="button"
               onClick={() => setTimeValue(null)}
-              className="shrink-0 rounded-lg border border-line px-2 py-1.5 text-[11px] text-slate-300 hover:border-slate-600"
+              className="btn-outline shrink-0"
             >
               设为刚刚
             </button>
@@ -518,12 +549,12 @@ export default function QuickRecordDrawer({
             placeholder="备注（可选），如：推日 / 练后有氧"
             aria-label="训练备注"
             onChange={(event) => setNote(event.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-line bg-ink/60 px-2 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600"
+            className="fade-in mt-1.5 w-full rounded-md border border-line bg-panel px-2 py-1.5 text-[11px] t1 placeholder:text-[#a9a49a]"
           />
         )}
 
         {error && (
-          <p role="alert" className="mt-2 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-200">
+          <p role="alert" className="fade-in mt-2 rounded-md border border-[#A84B3F]/40 bg-[#A84B3F]/[0.06] px-2.5 py-1.5 text-[11px] text-[#A84B3F]">
             {error}
           </p>
         )}
@@ -532,7 +563,7 @@ export default function QuickRecordDrawer({
           type="button"
           onClick={handleSave}
           disabled={items.length === 0}
-          className="mt-2.5 w-full rounded-lg bg-emerald-500/90 py-2.5 text-sm font-medium text-emerald-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-35"
+          className="mt-3 w-full rounded-full bg-[#202020] py-2.5 text-sm font-medium text-[#fbf9f6] hover:bg-[#3a3833] disabled:cursor-not-allowed disabled:opacity-35"
         >
           保存本次训练
         </button>
