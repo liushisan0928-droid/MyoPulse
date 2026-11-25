@@ -20,80 +20,77 @@ function bottleneckSummary(muscleIds: MuscleId[], results: Record<MuscleId, Musc
     .join(' / ');
 }
 
-/** 前台 6 大区域瓶颈卡片：不展示区域平均值；折叠态 = 子肌群圆点 + 瓶颈简述。 */
+/** 区域瓶颈索引：不展示区域平均值；折叠态 = 圆点 + 瓶颈简述，展开带过渡。 */
 export default function RegionCards({ results, onRecordMuscle }: RegionCardsProps) {
   const [expanded, setExpanded] = useState<BodyRegion | null>(null);
 
   return (
-    <section aria-label="六大区域瓶颈" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {BODY_REGIONS.map((region) => {
-        const isOpen = expanded === region.id;
-        return (
-          <div key={region.id} className="panel p-3.5">
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              onClick={() => setExpanded(isOpen ? null : region.id)}
-              className="flex w-full items-center gap-2 text-left"
-            >
-              {isOpen
-                ? <ChevronDown size={14} className="shrink-0 text-slate-500" aria-hidden="true" />
-                : <ChevronRight size={14} className="shrink-0 text-slate-500" aria-hidden="true" />}
-              <span className="text-sm font-semibold text-slate-100">{region.name}</span>
-              <span className="ml-auto flex items-center gap-1" aria-hidden="true">
-                {region.muscleIds.map((id) => (
-                  <span
-                    key={id}
-                    title={`${MUSCLE_BY_ID[id].name}：${STAGE_LABELS[results[id].stage]} ${results[id].displayFatigue}%`}
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: STAGE_DOT_COLORS[results[id].stage] }}
-                  />
-                ))}
-              </span>
-            </button>
-            <p className="mt-1.5 pl-6 text-[11px] leading-relaxed text-slate-400">
-              {bottleneckSummary(region.muscleIds, results)}
-            </p>
+    <section aria-label="六大区域瓶颈">
+      <h3 className="serif hairline-ink-b pb-2 text-[22px] t1">区域瓶颈 <span className="ml-1 align-middle text-[10px] font-sans t3">只锚定最疲劳子肌群</span></h3>
+      <ul>
+        {BODY_REGIONS.map((region) => {
+          const isOpen = expanded === region.id;
+          const worst = [...region.muscleIds].sort((a, b) => results[b].rawFatigue - results[a].rawFatigue)[0];
+          const worstResult = results[worst];
+          return (
+            <li key={region.id} className="hairline-soft-b">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setExpanded(isOpen ? null : region.id)}
+                className="flex w-full flex-wrap items-center gap-2.5 py-2.5 text-left"
+              >
+                <span
+                  className="h-[7px] w-[7px] shrink-0 rounded-full"
+                  style={{ backgroundColor: STAGE_DOT_COLORS[worstResult.stage] }}
+                  aria-hidden="true"
+                />
+                <span className="serif text-[19px] t1">{region.name}</span>
+                <span className="flex-1 text-xs t2">{bottleneckSummary(region.muscleIds, results)}</span>
+                <span className="mono text-[11px] t3">
+                  {worstResult.hoursToTrainable === 0 ? '可练' : `${worstResult.hoursToTrainable}h`}
+                </span>
+                {isOpen
+                  ? <ChevronDown size={13} className="t3" aria-hidden="true" />
+                  : <ChevronRight size={13} className="t3" aria-hidden="true" />}
+              </button>
 
-            {isOpen && (
-              <ul className="mt-3 space-y-2 border-t border-line pt-3">
-                {region.muscleIds.map((id) => {
-                  const result = results[id];
-                  return (
-                    <li key={id} className="rounded-lg border border-line/70 bg-ink/40 p-2.5">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: STAGE_DOT_COLORS[result.stage] }}
-                          aria-hidden="true"
-                        />
-                        <span className="text-xs font-medium text-slate-200">{MUSCLE_BY_ID[id].name}</span>
-                        <span className={`text-[11px] ${STAGE_TEXT_COLORS[result.stage]}`}>{STAGE_LABELS[result.stage]}</span>
-                        {result.isOverloaded && (
-                          <span className="rounded border border-red-500/40 px-1 text-[10px] text-red-300">超负荷积压</span>
-                        )}
-                        <span className="ml-auto font-mono text-xs text-slate-300">{result.displayFatigue}%</span>
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                        <span>距可训练 {result.hoursToTrainable === 0 ? '已就绪' : `约 ${result.hoursToTrainable}h`}</span>
-                        <span>完全恢复 {result.hoursToFullRecovery === 0 ? '已完成' : `约 ${result.hoursToFullRecovery}h`}</span>
-                        <button
-                          type="button"
-                          onClick={() => onRecordMuscle(id)}
-                          className="ml-auto flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-[11px] text-emerald-300 hover:border-emerald-500/50"
-                        >
-                          <PenLine size={11} aria-hidden="true" />
-                          去记录此部位动作
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        );
-      })}
+              <div className={`expand-rows ${isOpen ? 'open' : ''}`}>
+                <div>
+                  <ul className="pb-2 pl-4">
+                    {region.muscleIds.map((id) => {
+                      const result = results[id];
+                      return (
+                        <li key={id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line/60 py-2 text-[11px]">
+                          <span
+                            className="h-[6px] w-[6px] shrink-0 rounded-full"
+                            style={{ backgroundColor: STAGE_DOT_COLORS[result.stage] }}
+                            aria-hidden="true"
+                          />
+                          <span className="t1">{MUSCLE_BY_ID[id].name}</span>
+                          <span className={STAGE_TEXT_COLORS[result.stage]}>{STAGE_LABELS[result.stage]}</span>
+                          {result.isOverloaded && <span className="text-[#A84B3F]">超负荷积压</span>}
+                          <span className="mono t2">{result.displayFatigue}%</span>
+                          <span className="mono t3">{result.hoursToTrainable === 0 ? '可练' : `${result.hoursToTrainable}h`}</span>
+                          <span className="mono t3">全恢复 {result.hoursToFullRecovery === 0 ? '完成' : `${result.hoursToFullRecovery}h`}</span>
+                          <button
+                            type="button"
+                            onClick={() => onRecordMuscle(id)}
+                            className="ml-auto flex items-center gap-1 text-[#1B3449] hover:underline"
+                          >
+                            <PenLine size={11} aria-hidden="true" />
+                            记录此部位
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

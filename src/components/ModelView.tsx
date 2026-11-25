@@ -87,15 +87,15 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
 
   return (
     <div className="space-y-4">
-      <section aria-label="肌群实时数值表" className="panel p-4">
-        <h2 className="text-sm font-semibold text-slate-200">14 肌群实时数值</h2>
-        <p className="mt-1 text-[11px] text-slate-500">
+      <section aria-label="肌群实时数值表" className="hairline-b pb-5">
+        <h2 className="serif text-[24px] t1">14 肌群实时数值</h2>
+        <p className="mt-1 text-[11px] t3">
           原始疲劳中间计算不舍入，仅展示时舍入；展示疲劳封顶 100，原始疲劳封顶 150（超负荷积压保留在原始值中）。
         </p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-slate-500">
+              <tr className="border-b border-line text-[11px] t3">
                 <th className="py-2 pr-3 font-medium">肌群</th>
                 <th className="py-2 pr-3 font-medium">原始疲劳</th>
                 <th className="py-2 pr-3 font-medium">展示疲劳</th>
@@ -110,11 +110,11 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
               {MUSCLES.map(({ id, name }) => {
                 const result = simulation.muscles[id];
                 return (
-                  <tr key={id} className="border-b border-line/50 text-slate-300">
+                  <tr key={id} className="border-b border-line/60 t1">
                     <td className="py-1.5 pr-3">{name}</td>
                     <td className="py-1.5 pr-3 font-mono">{result.rawFatigue.toFixed(2)}</td>
                     <td className="py-1.5 pr-3 font-mono">{result.displayFatigue}</td>
-                    <td className="py-1.5 pr-3">{result.isOverloaded ? <span className="text-red-300">超负荷积压</span> : '—'}</td>
+                    <td className="py-1.5 pr-3">{result.isOverloaded ? <span className="text-[#A84B3F]">超负荷积压</span> : '—'}</td>
                     <td className={`py-1.5 pr-3 ${STAGE_TEXT_COLORS[result.stage]}`}>{STAGE_LABELS[result.stage]}</td>
                     <td className="py-1.5 pr-3 font-mono">{result.hoursToTrainable === 0 ? '已就绪' : `${result.hoursToTrainable}h`}</td>
                     <td className="py-1.5 pr-3 font-mono">{result.hoursToFullRecovery === 0 ? '已完成' : `${result.hoursToFullRecovery}h`}</td>
@@ -127,8 +127,8 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
         </div>
       </section>
 
-      <section aria-label="当前恢复倍率" className="panel p-4">
-        <h2 className="text-sm font-semibold text-slate-200">当前系统参数</h2>
+      <section aria-label="当前恢复倍率" className="hairline-b pb-5">
+        <h2 className="serif text-[24px] t1">当前系统参数</h2>
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-6">
           {[
             { label: '局部恢复倍率 M_local', value: simulation.localMultiplier.toFixed(2) },
@@ -138,39 +138,39 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
             { label: '系统疲劳', value: simulation.systemicFatigue.toFixed(2) },
             { label: '系统准备度', value: String(simulation.readinessScore) },
           ].map((item) => (
-            <div key={item.label} className="rounded-lg border border-line bg-ink/40 p-2.5">
-              <p className="text-[10px] text-slate-500">{item.label}</p>
-              <p className="mt-1 font-mono text-sm text-slate-100">{item.value}</p>
+            <div key={item.label} className="rounded-lg border border-line bg-[#f0ede7] p-2.5">
+              <p className="text-[10px] t3">{item.label}</p>
+              <p className="mt-1 font-mono text-sm t1">{item.value}</p>
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">
+        <p className="mt-2 text-[11px] t3">
           M_local = clamp(F_sleep × F_cal × F_pro, 0.55, 1.35)；T_actual = T_base ÷ M_local；系统恢复速率 = 1.8 × F_sleep × F_cal。
         </p>
       </section>
 
-      <section aria-label="动作库权重查阅" className="panel p-4">
+      <section aria-label="动作库权重查阅" className="hairline-b pb-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold text-slate-200">动作库权重（{EXERCISES.length} 条，只读）</h2>
+          <h2 className="serif text-[24px] t1">动作库权重（{EXERCISES.length} 条，只读）</h2>
           <div className="relative ml-auto w-full sm:w-64">
-            <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+            <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 t3" aria-hidden="true" />
             <input
               type="search"
               value={librarySearch}
               onChange={(event) => setLibrarySearch(event.target.value)}
               placeholder="搜索动作、别名或肌群"
               aria-label="搜索动作库"
-              className="w-full rounded-lg border border-line bg-ink/60 py-1.5 pl-8 pr-2.5 text-xs text-slate-200 placeholder:text-slate-600"
+              className="w-full rounded-lg border border-line bg-[#f0ede7] py-1.5 pl-8 pr-2.5 text-xs t1 placeholder:t3"
             />
           </div>
         </div>
-        <p className="mt-1 text-[11px] text-slate-500">
+        <p className="mt-1 text-[11px] t3">
           61 个具体动作 + 6 个大区域粗估模板。权重为工程启发式校准参数，表达相对关系，不是肌电实测值。
         </p>
         <div className="mt-3 max-h-[480px] overflow-auto">
           <table className="w-full min-w-[820px] text-left text-xs">
             <thead className="sticky top-0 bg-panel">
-              <tr className="border-b border-line text-[11px] text-slate-500">
+              <tr className="border-b border-line text-[11px] t3">
                 <th className="py-2 pr-3 font-medium">动作</th>
                 <th className="py-2 pr-3 font-medium">类型</th>
                 <th className="py-2 pr-3 font-medium">类别</th>
@@ -181,7 +181,7 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
             </thead>
             <tbody>
               {filteredExercises.map((exercise) => (
-                <tr key={exercise.exerciseId} className="border-b border-line/50 text-slate-300">
+                <tr key={exercise.exerciseId} className="border-b border-line/60 t1">
                   <td className="py-1.5 pr-3">{exercise.name}</td>
                   <td className="py-1.5 pr-3">{exercise.kind === 'generic_template' ? '粗估模板' : '具体动作'}</td>
                   <td className="py-1.5 pr-3">{exercise.category === 'cardio' ? '有氧' : '力量'}</td>
@@ -191,22 +191,22 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
                 </tr>
               ))}
               {filteredExercises.length === 0 && (
-                <tr><td colSpan={6} className="py-4 text-center text-slate-500">没有匹配的动作。</td></tr>
+                <tr><td colSpan={6} className="py-4 text-center t3">没有匹配的动作。</td></tr>
               )}
             </tbody>
           </table>
         </div>
       </section>
 
-      <section aria-label="运动科学依据" className="panel p-4">
-        <h2 className="text-sm font-semibold text-slate-200">运动科学依据（按模型模块对应）</h2>
+      <section aria-label="运动科学依据" className="hairline-b pb-5">
+        <h2 className="serif text-[24px] t1">运动科学依据（按模型模块对应）</h2>
         <div className="mt-3 space-y-3">
           {REFERENCE_GROUPS.map((group) => (
-            <div key={group.topic} className="rounded-lg border border-line bg-ink/40 p-3">
-              <p className="text-xs font-medium text-slate-200">{group.topic}</p>
+            <div key={group.topic} className="rounded-lg border border-line bg-[#f0ede7] p-3">
+              <p className="text-xs font-medium t1">{group.topic}</p>
               <ul className="mt-1.5 space-y-1">
                 {group.refs.map((ref) => (
-                  <li key={ref} className="text-[11px] leading-relaxed text-slate-400">{ref}</li>
+                  <li key={ref} className="text-[11px] leading-relaxed t2">{ref}</li>
                 ))}
               </ul>
             </div>
@@ -214,9 +214,9 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
         </div>
       </section>
 
-      <section aria-label="工程量化边界声明" className="panel p-4">
-        <h2 className="text-sm font-semibold text-slate-200">工程量化边界声明</h2>
-        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-400">
+      <section aria-label="工程量化边界声明" className="hairline-b pb-5">
+        <h2 className="serif text-[24px] t1">工程量化边界声明</h2>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-relaxed t2">
           <li>上述文献提供生理机制、变量选择与影响方向依据。</li>
           <li>单动作权重、基础恢复小时数 T_base、同次训练边际递减系数（100% / 45% / 20%）与覆盖门槛属于将定性规律转化为可交互沙盘的启发式工程校准参数，不代表肌电实测值或个体临床预测。</li>
           <li>组数、次数、RIR、负重及个体训练年限尚未纳入精细建模；DOMS、力量表现与组织修复并不同步，请始终结合热身反馈与主观疲劳度（RPE）综合决策。</li>

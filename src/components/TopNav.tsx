@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, BookOpen, ChevronDown, FlaskConical, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, FlaskConical, Plus, Trash2 } from 'lucide-react';
 import { DEMO_SCENARIO_LABELS, type AppMode } from '../state/appState';
 import type { DemoScenarioId } from '../data/scenarios';
 
@@ -33,16 +33,14 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
   }, [menuOpen]);
 
   return (
-    <header className="border-b border-line bg-panel/60">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
-            <Activity size={18} aria-hidden="true" />
-          </span>
-          <h1 className="text-base font-bold leading-tight text-white">MyoPulse</h1>
+    <header className="hairline-b bg-ink">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4 sm:px-8">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="serif text-[30px] leading-none tracking-[-0.5px] t1">MyoPulse</h1>
+          <span className="text-[10px] tracking-[0.14em] t3">肌肉恢复沙盘</span>
         </div>
 
-        <nav aria-label="主导航" className="flex items-center gap-1 rounded-lg border border-line bg-ink/60 p-1">
+        <nav aria-label="主导航" className="flex items-center gap-1">
           {TABS.map(({ id, label }) => (
             <button
               key={id}
@@ -50,10 +48,10 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
               role="tab"
               aria-selected={tab === id}
               onClick={() => onTabChange(id)}
-              className={`rounded-md px-3.5 py-1.5 text-sm transition ${
+              className={`px-3 py-1.5 text-[13px] transition-colors ${
                 tab === id
-                  ? 'bg-slate-700/70 font-medium text-white'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'font-semibold t1 underline underline-offset-[7px]'
+                  : 't3 hover:t1'
               }`}
             >
               {label}
@@ -62,11 +60,7 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenModel}
-            className="flex items-center gap-1.5 rounded-lg border border-line bg-ink/60 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-600"
-          >
+          <button type="button" onClick={onOpenModel} className="btn-ghost">
             <BookOpen size={13} aria-hidden="true" />
             模型与依据
           </button>
@@ -77,7 +71,7 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-ink/60 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-600"
+              className="btn-ghost"
             >
               <FlaskConical size={13} aria-hidden="true" />
               示例情景
@@ -89,19 +83,19 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} aria-hidden="true" />
                 <div
                   role="menu"
-                  className="absolute right-0 z-50 mt-1.5 w-64 rounded-lg border border-line bg-panel py-1.5 shadow-2xl"
+                  className="absolute right-0 z-50 mt-1.5 w-64 rounded-lg border border-line bg-panel py-1.5 shadow-xl"
                 >
-                  <p className="px-3 pb-1 pt-1 text-[10px] text-slate-500">载入示例情景（演示模式，不影响真实数据）</p>
+                  <p className="px-3 pb-1 pt-1 text-[10px] t3">载入示例情景（演示模式，不影响真实数据）</p>
                   {(Object.keys(DEMO_SCENARIO_LABELS) as DemoScenarioId[]).map((id) => (
                     <button
                       key={id}
                       type="button"
                       role="menuitem"
                       onClick={() => { setMenuOpen(false); onEnterDemo(id); }}
-                      className="block w-full px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800/70"
+                      className="block w-full px-3 py-2 text-left text-xs t1 hover:bg-[#f0ede7]"
                     >
                       {DEMO_SCENARIO_LABELS[id]}
-                      {mode === 'demo' && <span className="ml-1 text-[10px] text-sky-400">（演示中）</span>}
+                      {mode === 'demo' && <span className="ml-1 text-[10px] text-[#43568F]">（演示中）</span>}
                     </button>
                   ))}
                   <div className="my-1 border-t border-line" />
@@ -109,7 +103,7 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
                     type="button"
                     role="menuitem"
                     onClick={() => { setMenuOpen(false); onClearMyData(); }}
-                    className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs text-red-300 hover:bg-red-500/10"
+                    className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs text-[#A84B3F] hover:bg-[#A84B3F]/[0.06]"
                   >
                     <Trash2 size={12} aria-hidden="true" />
                     清空我的数据
@@ -119,11 +113,7 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenRecorder}
-            className="flex items-center gap-1 rounded-lg bg-emerald-500/90 px-3.5 py-1.5 text-sm font-medium text-emerald-950 hover:bg-emerald-400"
-          >
+          <button type="button" onClick={onOpenRecorder} className="btn-primary">
             <Plus size={15} aria-hidden="true" />
             记录训练
           </button>

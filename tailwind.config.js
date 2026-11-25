@@ -4,14 +4,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#0B0F19',
-        panel: '#131A2A',
-        line: '#1E293B',
+        ink: '#F3F1F0',
+        panel: '#FBF9F6',
+        line: '#D3D1CE',
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+        serif: ['Instrument Serif', 'Georgia', 'Songti SC', 'SimSun', 'serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
     },
   },
   plugins: [],
-};
+}

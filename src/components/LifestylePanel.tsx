@@ -31,7 +31,7 @@ function OptionGroup<T extends string>({
 }) {
   return (
     <fieldset>
-      <legend className="text-xs text-slate-400">{label}</legend>
+      <legend className="text-[11px] t2">{label}</legend>
       <div className="mt-1.5 flex gap-1.5">
         {options.map((option) => (
           <button
@@ -39,10 +39,10 @@ function OptionGroup<T extends string>({
             type="button"
             aria-pressed={value === option.id}
             onClick={() => onChange(option.id)}
-            className={`flex-1 rounded-lg border px-2 py-1.5 text-xs transition ${
+            className={`rounded-full border px-3 py-1 text-[11px] transition-colors ${
               value === option.id
-                ? 'border-emerald-500/50 bg-emerald-500/10 font-medium text-emerald-300'
-                : 'border-line text-slate-400 hover:border-slate-600'
+                ? 'border-[#202020] bg-[#202020] text-[#fbf9f6]'
+                : 'border-[#c9c4ba] text-[#6b6a66] hover:border-[#202020]'
             }`}
           >
             {option.label}
@@ -56,19 +56,19 @@ function OptionGroup<T extends string>({
 /** 生活情景面板：全局假设参数，按统一假设重演整条恢复周期。 */
 export default function LifestylePanel({ scenario, localMultiplier, onChange }: LifestylePanelProps) {
   return (
-    <section aria-label="生活情景面板" className="panel p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-slate-200">生活情景</h2>
-        <span className="text-[11px] text-slate-500">
-          恢复倍率 <span className="font-mono text-slate-300">{localMultiplier.toFixed(2)}</span>
+    <section aria-label="生活情景面板" className="hairline-t pt-4">
+      <div className="flex items-baseline justify-between">
+        <h3 className="serif text-[22px] t1">生活情景</h3>
+        <span className="mono text-[11px] t3">
+          恢复倍率 <span className="t1">{localMultiplier.toFixed(2)}</span>
         </span>
       </div>
 
       <div className="mt-4 space-y-4">
         <div>
-          <div className="flex items-center justify-between">
-            <label htmlFor="sleep-hours" className="text-xs text-slate-400">睡眠时长</label>
-            <span className="font-mono text-xs text-slate-200">{scenario.sleepHours.toFixed(1)}h</span>
+          <div className="flex items-center justify-between text-[11px] t2">
+            <label htmlFor="sleep-hours">睡眠时长</label>
+            <span className="mono t1">{scenario.sleepHours.toFixed(1)}h</span>
           </div>
           <input
             id="sleep-hours"
@@ -78,9 +78,9 @@ export default function LifestylePanel({ scenario, localMultiplier, onChange }: 
             step={0.5}
             value={scenario.sleepHours}
             onChange={(event) => onChange({ ...scenario, sleepHours: Number(event.target.value) })}
-            className="mt-1.5 w-full accent-emerald-400"
+            className="mt-1.5 w-full accent-[#202020]"
           />
-          <div className="mt-0.5 flex justify-between text-[10px] text-slate-600">
+          <div className="mono mt-0.5 flex justify-between text-[10px] t3">
             <span>4h</span>
             <span>7h</span>
             <span>10h</span>
@@ -101,7 +101,7 @@ export default function LifestylePanel({ scenario, localMultiplier, onChange }: 
         />
       </div>
 
-      <p className="mt-4 rounded-lg border border-line bg-ink/40 p-2.5 text-[11px] leading-relaxed text-slate-500">
+      <p className="mt-4 text-[10px] leading-[1.8] t3">
         情景推演模式：调节参数将按统一假设重演整条恢复周期，不代表修改真实历史记录。
       </p>
     </section>

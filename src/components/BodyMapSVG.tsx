@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ANTERIOR_ANATOMY, POSTERIOR_ANATOMY, type AnatomyPart } from '../data/anatomyPaths';
 import { MUSCLE_BY_ID } from '../data/muscles';
 import type {
@@ -10,20 +10,23 @@ import type {
 import { STAGE_LABELS } from './labels';
 
 const STAGE_OPACITY: Record<MuscleStage, number> = {
-  untrained: 0.62,
+  untrained: 0.9,
   fatigued: 0.96,
-  recovering: 0.92,
+  recovering: 0.94,
   golden: 0.96,
-  detraining: 0.6,
+  detraining: 0.82,
 };
 
-const STAGE_GRADIENTS: Record<MuscleStage, [string, string]> = {
-  untrained: ['#527D78', '#263F43'],
-  fatigued: ['#FB7185', '#B91C1C'],
-  recovering: ['#FCD34D', '#B45309'],
-  golden: ['#86EFAC', '#16A34A'],
-  detraining: ['#8193A9', '#3E4C61'],
+const STAGE_FILLS: Record<MuscleStage, string> = {
+  untrained: '#C7C3BA',
+  fatigued: '#A84B3F',
+  recovering: '#B07A2E',
+  golden: '#5C6F5D',
+  detraining: '#6E7B85',
 };
+
+const PREVIEW_PRIMARY_STROKE = '#1B3449';
+const PREVIEW_SECONDARY_STROKE = '#B07A2E';
 
 /** 超负荷“!”标识锚点（viewBox 坐标，正/背面各自挂载点）。 */
 const OVERLOAD_ANCHORS: Record<MuscleId, Partial<Record<BodyView, [number, number]>>> = {
@@ -56,7 +59,6 @@ interface MuscleGroupProps {
   selected: boolean;
   previewPrimary: boolean;
   previewSecondary: boolean;
-  gradientPrefix: string;
   onSelect: (id: MuscleId) => void;
   onHover: (hover: HoverState | null) => void;
   children: ReactNode;
@@ -69,7 +71,6 @@ function MuscleGroup({
   selected,
   previewPrimary,
   previewSecondary,
-  gradientPrefix,
   onSelect,
   onHover,
   children,
@@ -87,12 +88,12 @@ function MuscleGroup({
   };
   const label = `${muscle.name}，${STAGE_LABELS[result.stage]}，疲劳 ${result.displayFatigue}%${result.isOverloaded ? '，超负荷积压' : ''}`;
 
-  // 录入预览高亮：主练亮青实线、协同琥珀虚线；不改变五态填充与解剖路径
+  // 录入预览高亮：主练深海军蓝实线、协同赭黄虚线；不改变五态填充与解剖路径
   const stroke = previewPrimary
-    ? '#67E8F9'
+    ? PREVIEW_PRIMARY_STROKE
     : previewSecondary
-      ? '#F59E0B'
-      : result.isOverloaded ? '#7F1D1D' : selected ? '#D9F9EE' : '#172738';
+      ? PREVIEW_SECONDARY_STROKE
+      : result.isOverloaded ? '#7F1D1D' : selected ? '#202020' : '#C9C4BA';
   const strokeWidth = previewPrimary ? 0.95 : previewSecondary ? 0.8 : result.isOverloaded ? 0.75 : selected ? 0.58 : 0.32;
 
   return (
@@ -106,7 +107,7 @@ function MuscleGroup({
       role="button"
       tabIndex={0}
       aria-label={label}
-      fill={`url(#${gradientPrefix}-${result.stage})`}
+      fill={STAGE_FILLS[result.stage]}
       fillOpacity={previewPrimary || previewSecondary ? 1 : STAGE_OPACITY[result.stage]}
       stroke={stroke}
       strokeWidth={strokeWidth}
@@ -155,8 +156,6 @@ interface BodyFigureProps {
 }
 
 function BodyFigure({ view, results, selectedId, previewPrimaryIds, previewSecondaryIds, onSelect, onHover }: BodyFigureProps) {
-  const reactId = useId();
-  const gradientPrefix = `anatomy-${reactId.replace(/:/g, '')}`;
   const anatomy = view === 'front' ? ANTERIOR_ANATOMY : POSTERIOR_ANATOMY;
   const isAnterior = view === 'front';
 
@@ -165,10 +164,10 @@ function BodyFigure({ view, results, selectedId, previewPrimaryIds, previewSecon
       return (
         <g
           key={part.sourceMuscle}
-          fill="#162033"
-          fillOpacity={0.88}
-          stroke="#293850"
-          strokeWidth={0.34}
+          fill="#E9E5DF"
+          fillOpacity={1}
+          stroke="#D8D2C8"
+          strokeWidth={0.35}
           strokeLinejoin="round"
           pointerEvents="none"
         >
@@ -187,7 +186,6 @@ function BodyFigure({ view, results, selectedId, previewPrimaryIds, previewSecon
         selected={selectedId === id}
         previewPrimary={previewPrimaryIds.includes(id)}
         previewSecondary={previewSecondaryIds.includes(id)}
-        gradientPrefix={gradientPrefix}
         onSelect={onSelect}
         onHover={onHover}
       >
@@ -198,25 +196,14 @@ function BodyFigure({ view, results, selectedId, previewPrimaryIds, previewSecon
 
   return (
     <div className="body-view flex min-w-0 flex-1 flex-col items-center">
-      <p className="mb-3 text-xs font-medium text-slate-400">{isAnterior ? '正面' : '背面'}</p>
+      <p className="mb-3 text-xs font-medium t3">{isAnterior ? '正面' : '背面'}</p>
 
       <svg
         viewBox="0 0 100 220"
-        className="h-auto w-full max-w-[275px] overflow-visible"
+        className="h-auto w-full max-w-[250px] overflow-visible"
         role="img"
         aria-label={`${isAnterior ? '正面' : '背面'}肌肉恢复状态图`}
       >
-        <defs>
-          {(Object.entries(STAGE_GRADIENTS) as [MuscleStage, [string, string]][]).map(
-            ([stage, [start, end]]) => (
-              <linearGradient id={`${gradientPrefix}-${stage}`} key={stage} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor={start} />
-                <stop offset="52%" stopColor={start} stopOpacity={0.82} />
-                <stop offset="100%" stopColor={end} />
-              </linearGradient>
-            ),
-          )}
-        </defs>
         <g transform={isAnterior ? 'scale(1 1.1)' : undefined}>{anatomy.map(renderPart)}</g>
       </svg>
     </div>
@@ -246,32 +233,32 @@ export default function BodyMapSVG({ results, selectedId, onSelect, previewPrima
 
       {hover && hoveredResult && (
         <div
-          className="pointer-events-none fixed z-50 w-[190px] rounded-xl border border-white/10 bg-slate-950/90 p-3.5 shadow-2xl shadow-black/40"
+          className="pointer-events-none fixed z-50 w-[200px] rounded-lg border border-line bg-panel p-3.5 shadow-lg"
           style={{ left: tooltipLeft, top: tooltipTop }}
           role="status"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-slate-100">{MUSCLE_BY_ID[hover.id].name}</p>
-              <p className="mt-0.5 text-[10px] text-slate-400">{STAGE_LABELS[hoveredResult.stage]}</p>
+              <p className="text-xs font-medium t1">{MUSCLE_BY_ID[hover.id].name}</p>
+              <p className="mt-0.5 text-[10px] t2">{STAGE_LABELS[hoveredResult.stage]}</p>
             </div>
-            <span className="font-mono text-xl font-semibold text-slate-100">
-              {hoveredResult.displayFatigue}<span className="text-[10px] text-slate-500">%</span>
+            <span className="mono text-xl font-semibold t1">
+              {hoveredResult.displayFatigue}<span className="text-[10px] t3">%</span>
             </span>
           </div>
           {hoveredResult.isOverloaded && (
-            <p className="mt-2 rounded border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-300">
+            <p className="mt-2 rounded border border-[#A84B3F]/40 bg-[#A84B3F]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#A84B3F]">
               超负荷积压（原始疲劳 {hoveredResult.rawFatigue.toFixed(1)}）
             </p>
           )}
-          <div className="mt-3 space-y-1.5 border-t border-white/[0.07] pt-2.5 text-[10px] text-slate-400">
+          <div className="mt-3 space-y-1.5 border-t border-line/70 pt-2.5 text-[10px] t2">
             <div className="flex justify-between gap-2">
               <span>距可训练</span>
-              <span className="text-slate-200">{hoveredResult.hoursToTrainable === 0 ? '已就绪' : `约 ${hoveredResult.hoursToTrainable}h`}</span>
+              <span className="t1">{hoveredResult.hoursToTrainable === 0 ? '已就绪' : `约 ${hoveredResult.hoursToTrainable}h`}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span>完全恢复</span>
-              <span className="text-slate-200">{hoveredResult.hoursToFullRecovery === 0 ? '已完成' : `约 ${hoveredResult.hoursToFullRecovery}h`}</span>
+              <span className="t1">{hoveredResult.hoursToFullRecovery === 0 ? '已完成' : `约 ${hoveredResult.hoursToFullRecovery}h`}</span>
             </div>
           </div>
         </div>

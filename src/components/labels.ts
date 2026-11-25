@@ -8,21 +8,21 @@ export const STAGE_LABELS: Record<MuscleStage, string> = {
   detraining: '刺激间隔较长',
 };
 
-/** 与 SVG 五态一致的前端展示色；所有状态同时配有文字标签，颜色不是唯一表达。 */
+/** 与 SVG 五态一致的前端展示色（Oura 陶土/赭黄/橄榄/灰蓝/石灰）；所有状态同时配有文字标签。 */
 export const STAGE_DOT_COLORS: Record<MuscleStage, string> = {
-  untrained: '#527D78',
-  fatigued: '#EF4444',
-  recovering: '#F59E0B',
-  golden: '#22C55E',
-  detraining: '#8193A9',
+  untrained: '#C7C3BA',
+  fatigued: '#A84B3F',
+  recovering: '#B07A2E',
+  golden: '#5C6F5D',
+  detraining: '#7E8C9E',
 };
 
 export const STAGE_TEXT_COLORS: Record<MuscleStage, string> = {
-  untrained: 'text-teal-300/80',
-  fatigued: 'text-red-400',
-  recovering: 'text-amber-400',
-  golden: 'text-emerald-400',
-  detraining: 'text-slate-400',
+  untrained: 'text-[#8A8578]',
+  fatigued: 'text-[#A84B3F]',
+  recovering: 'text-[#8A5E1F]',
+  golden: 'text-[#4E6350]',
+  detraining: 'text-[#6E7B85]',
 };
 
 export const SHORT_MUSCLE_NAMES: Record<MuscleId, string> = {

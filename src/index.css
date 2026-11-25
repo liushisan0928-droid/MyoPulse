@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  background: #0b0f19;
+  background: #f3f1f0;
 }
 
 * {
@@ -15,15 +15,17 @@
 
 html {
   min-width: 320px;
-  background: #0b0f19;
+  background: #f3f1f0;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #0b0f19;
-  color: #e2e8f0;
+  background: #f3f1f0;
+  color: #202020;
+  font-family: "Inter", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
@@ -33,43 +35,121 @@ textarea {
   font: inherit;
 }
 
+button {
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-[role='button']:focus-visible {
-  outline: 2px solid #34d399;
+[role='button']:focus-visible,
+[role='checkbox']:focus-visible {
+  outline: 2px solid #1b3449;
   outline-offset: 2px;
 }
 
 ::selection {
-  color: #052e16;
-  background: #86efac;
+  color: #202020;
+  background: #e4dcc8;
 }
 
 @layer components {
+  /* B 方案：不发卡片，只保留发丝线分区；panel 默认透明 */
   .panel {
-    @apply rounded-xl border border-line bg-panel/90;
+    @apply border-0 bg-transparent p-0 shadow-none;
+  }
+
+  .t1 { color: #202020; }
+  .t2 { color: #6b6a66; }
+  .t3 { color: #838280; }
+
+  .serif {
+    font-family: "Instrument Serif", Georgia, "Songti SC", "SimSun", serif;
+    font-weight: 400;
+  }
+
+  .mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hairline-b { border-bottom: 1px solid #d3d1ce; }
+  .hairline-t { border-top: 1px solid #d3d1ce; }
+  .hairline-ink-b { border-bottom: 1px solid #202020; }
+  .hairline-ink-t { border-top: 1px solid #202020; }
+  .hairline-soft-b { border-bottom: 1px solid #dfdcd6; }
+
+  .paper-surface { background: #fbf9f6; }
+  .paper-inset { background: #f0ede7; }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-[#202020] px-4 py-2 text-sm font-medium text-[#fbf9f6] hover:bg-[#3a3833];
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[#6b6a66] hover:text-[#202020];
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center gap-1 rounded-md border border-[#c9c4ba] px-2 py-1 text-xs text-[#6b6a66] hover:border-[#202020] hover:text-[#202020];
   }
 }
 
+/* 人体图：真实解剖路径上的悬浮与选中反馈 */
 .muscle-group {
   cursor: pointer;
   outline: none;
 }
 
 .muscle-group .muscle-shape {
-  transition: filter 120ms ease, stroke 120ms ease;
+  transition: filter 160ms ease, stroke 160ms ease;
 }
 
 .muscle-group:hover .muscle-shape,
 .muscle-group:focus-visible .muscle-shape {
-  filter: brightness(1.24);
-  stroke: #d1fae5;
-  stroke-width: 0.58;
+  filter: brightness(1.12);
+}
+
+/* 抽屉与弹层统一缓动 */
+.drawer-slide {
+  transition: transform 240ms cubic-bezier(.22, .61, .36, 1), visibility 240ms;
+}
+
+/* 区域展开过渡（grid 0fr→1fr，避免生硬跳变） */
+.expand-rows {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms ease, opacity 160ms ease;
+  opacity: 0;
+}
+.expand-rows.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.expand-rows > div {
+  overflow: hidden;
+}
+
+/* 提示条淡入 */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fade-in {
+  animation: fade-in 180ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .muscle-group .muscle-shape {
+  .muscle-group .muscle-shape,
+  button,
+  .drawer-slide,
+  .expand-rows,
+  .fade-in {
     transition: none;
+    animation: none;
   }
 }

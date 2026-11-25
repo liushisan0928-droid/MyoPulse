@@ -14,62 +14,49 @@ interface DecisionBannerProps {
 }
 
 const LEVEL_STYLES = {
-  red: {
-    box: 'border-red-500/40 bg-red-500/[0.08]',
-    icon: 'text-red-400',
-    label: 'text-red-300',
-    Icon: AlertOctagon,
-  },
-  yellow: {
-    box: 'border-amber-500/40 bg-amber-500/[0.08]',
-    icon: 'text-amber-400',
-    label: 'text-amber-300',
-    Icon: AlertTriangle,
-  },
-  green: {
-    box: 'border-emerald-500/40 bg-emerald-500/[0.08]',
-    icon: 'text-emerald-400',
-    label: 'text-emerald-300',
-    Icon: CheckCircle2,
-  },
+  red: { num: 'text-[#A84B3F]', icon: 'text-[#A84B3F]', Icon: AlertOctagon },
+  yellow: { num: 'text-[#B07A2E]', icon: 'text-[#B07A2E]', Icon: AlertTriangle },
+  green: { num: 'text-[#5C6F5D]', icon: 'text-[#5C6F5D]', Icon: CheckCircle2 },
 } as const;
 
-/** 主决策横幅：红/黄/绿 + 睡眠硬门槛；红灯只解释风险，不推荐任何替代训练。 */
+/** 主决策横幅：大衬线准备度 + 编辑式结论；红灯只解释风险，不推荐任何替代训练。 */
 export default function DecisionBanner({ decision, simulation, scenario }: DecisionBannerProps) {
   const style = LEVEL_STYLES[decision.level];
   const sleepGateTriggered = scenario.sleepHours < 5.5;
 
   return (
-    <section aria-label="今日训练决策" className={`rounded-xl border p-4 sm:p-5 ${style.box}`}>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <span className={`flex items-center gap-2 text-sm font-semibold ${style.label}`}>
-          <style.Icon size={20} aria-hidden="true" />
-          {DECISION_LABELS[decision.level]}
-        </span>
+    <section aria-label="今日训练决策" className="hairline-b pb-6">
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+        <div className="shrink-0">
+          <span className={`serif block text-[96px] leading-[0.9] tracking-[-3px] ${style.num}`}>
+            {simulation.readinessScore}
+          </span>
+          <span className="mt-2 block text-[11px] tracking-[0.12em] t3">系统训练准备度</span>
+        </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold text-slate-100">{decision.title}</h2>
-          <p className="mt-1 text-sm leading-relaxed text-slate-300">{decision.recommendation}</p>
+          <p className={`flex items-center gap-2 text-sm font-semibold ${style.icon}`}>
+            <style.Icon size={18} aria-hidden="true" />
+            {DECISION_LABELS[decision.level]}
+          </p>
+          <h2 className="serif mt-1.5 text-[34px] leading-[1.2] tracking-[-0.5px] t1">{decision.title}</h2>
+          <p className="mt-2 max-w-[62ch] text-[13px] leading-[1.8] t2">{decision.recommendation}</p>
           {sleepGateTriggered && (
-            <p className="mt-1.5 text-xs text-amber-300">
+            <p className="mt-2 text-xs leading-relaxed text-[#B07A2E]">
               睡眠硬门槛已触发：当前情景睡眠 {scenario.sleepHours.toFixed(1)}h &lt; 5.5h，无论肌群状态如何均不建议高强度训练。
             </p>
           )}
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-[11px] text-slate-500">系统训练准备度</p>
-          <p className="font-mono text-2xl font-semibold text-slate-100">{simulation.readinessScore}</p>
-          <p className="text-[10px] text-slate-500">可训练肌群 {decision.trainableMuscles.length} / 14</p>
+          <p className="mt-2 text-[11px] t3">可训练肌群 {decision.trainableMuscles.length} / 14</p>
         </div>
       </div>
 
       {decision.level === 'green' && decision.recommendedMuscles.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-3">
-          <span className="text-xs text-slate-400">优先参考：</span>
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line/70 pt-3">
+          <span className="text-xs t3">优先参考：</span>
           {decision.recommendedMuscles.slice(0, 6).map((id) => (
-            <span key={id} className="rounded border border-line bg-ink/50 px-2 py-0.5 text-xs text-slate-200">
+            <span key={id} className="text-xs t1">
               {MUSCLE_BY_ID[id].name}
               {simulation.muscles[id].stage === 'golden' && (
-                <span className="ml-1 text-emerald-400">· {STAGE_LABELS.golden}</span>
+                <span className="ml-1 text-[#5C6F5D]">· {STAGE_LABELS.golden}</span>
               )}
             </span>
           ))}
@@ -77,23 +64,23 @@ export default function DecisionBanner({ decision, simulation, scenario }: Decis
       )}
 
       {decision.synergyRisks.length > 0 && (
-        <div aria-label="协同肌警示" className="mt-3 rounded-lg border border-line bg-ink/40 p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
-            <ShieldAlert size={14} className="text-amber-400" aria-hidden="true" />
+        <div aria-label="协同肌警示" className="mt-4 border-t border-line/70 pt-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold t1">
+            <ShieldAlert size={14} className="text-[#B07A2E]" aria-hidden="true" />
             协同肌警示（独立于主决策）
           </p>
           <ul className="mt-2 space-y-1.5">
             {decision.synergyRisks.map((risk) => (
-              <li key={`${risk.pattern}-${risk.primaryMuscle}`} className="text-xs leading-relaxed text-slate-300">
-                <span className="font-medium text-slate-100">{risk.message}</span>
-                <span className="text-slate-400">
+              <li key={`${risk.pattern}-${risk.primaryMuscle}`} className="text-xs leading-relaxed t2">
+                <span className="font-medium t1">{risk.message}</span>
+                <span>
                   （{MUSCLE_BY_ID[risk.primaryMuscle].name}已就绪，但{risk.fatiguedMuscles.map((id) => MUSCLE_BY_ID[id].name).join('、')}仍疲劳）
                 </span>
               </li>
             ))}
           </ul>
           {decision.level !== 'red' && (
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+            <p className="mt-2 text-[11px] leading-relaxed t3">
               可考虑固定器械或孤立动作、顺延协同肌恢复时间，并结合热身与主观状态判断。
             </p>
           )}

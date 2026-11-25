@@ -12,10 +12,10 @@ export default function StorageNoticeBar({ notice, onDismiss }: StorageNoticeBar
   return (
     <div
       role="alert"
-      className={`border-b px-4 py-2 text-xs sm:px-6 ${
+      className={`fade-in border-b px-4 py-2 text-xs sm:px-6 ${
         isError
-          ? 'border-red-500/30 bg-red-500/10 text-red-200'
-          : 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+          ? 'border-[#A84B3F]/30 bg-[#A84B3F]/[0.07] text-[#A84B3F]'
+          : 'border-[#DDD5C8] bg-[#EFE9DC] text-[#6B5E2E]'
       }`}
     >
       <div className="mx-auto flex max-w-[1400px] items-start gap-2">

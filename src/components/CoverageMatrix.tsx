@@ -19,9 +19,9 @@ export default function CoverageMatrix({ sessions, realNowMs, ignored, onToggleI
   const coverage = calculateCoverage(sessions, realNowMs, windowDays, ignored);
 
   return (
-    <section aria-label="训练覆盖矩阵" className="panel p-4">
-      <div className="flex items-center gap-2">
-        <h2 className="text-sm font-semibold text-slate-200">训练覆盖</h2>
+    <section aria-label="训练覆盖矩阵">
+      <div className="hairline-ink-b flex items-center gap-2 pb-2">
+        <h2 className="serif text-[24px] t1">训练覆盖</h2>
         <div className="ml-auto flex items-center gap-1" role="group" aria-label="回顾窗口">
           {WINDOWS.map((days) => (
             <button
@@ -29,10 +29,10 @@ export default function CoverageMatrix({ sessions, realNowMs, ignored, onToggleI
               type="button"
               aria-pressed={windowDays === days}
               onClick={() => setWindowDays(days)}
-              className={`rounded-md px-2 py-1 text-[11px] ${
+              className={`rounded-full px-2 py-0.5 text-[11px] transition-colors ${
                 windowDays === days
-                  ? 'bg-emerald-500/15 font-medium text-emerald-300'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#202020] text-[#fbf9f6]'
+                  : 't3 hover:t1'
               }`}
             >
               {days} 天
@@ -41,21 +41,21 @@ export default function CoverageMatrix({ sessions, realNowMs, ignored, onToggleI
         </div>
       </div>
 
-      <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{coverage.subtitle}</p>
+      <p className="mt-2 text-[11px] leading-relaxed t3">{coverage.subtitle}</p>
 
-      <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+      <ul className="mt-2 grid grid-cols-2 gap-x-4">
         {MUSCLES.map(({ id, name }) => {
           const result = coverage.muscles[id];
           const badge = result.ignored ? '暂不关注' : result.covered ? '已覆盖' : '无记录';
           return (
-            <li key={id} className="flex items-center gap-1.5 border-b border-line/40 py-1.5">
-              <span className="min-w-0 flex-1 truncate text-xs text-slate-300">{name}</span>
+            <li key={id} className="hairline-soft-b flex items-center gap-1.5 py-1.5">
+              <span className="min-w-0 flex-1 truncate text-xs t1">{name}</span>
               <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${
                 result.ignored
-                  ? 'bg-slate-700/40 text-slate-500'
+                  ? 'bg-[#e5e2db] t3'
                   : result.covered
-                    ? 'bg-emerald-500/10 text-emerald-300'
-                    : 'bg-slate-700/30 text-slate-400'
+                    ? 'bg-[#5C6F5D]/10 text-[#4E6350]'
+                    : 'bg-[#efede8] t2'
               }`}
               >
                 {badge}
@@ -66,7 +66,7 @@ export default function CoverageMatrix({ sessions, realNowMs, ignored, onToggleI
                 aria-label={`${name} ${result.ignored ? '恢复关注' : '暂不关注'}`}
                 title={result.ignored ? '恢复关注' : '暂不关注'}
                 onClick={() => onToggleIgnored(id)}
-                className={`shrink-0 rounded p-1 ${result.ignored ? 'text-slate-600 hover:text-slate-300' : 'text-slate-500 hover:text-slate-200'}`}
+                className={`shrink-0 rounded p-1 ${result.ignored ? 'text-[#b9b4a9] hover:t1' : 't3 hover:t1'}`}
               >
                 {result.ignored ? <EyeOff size={12} /> : <Eye size={12} />}
               </button>

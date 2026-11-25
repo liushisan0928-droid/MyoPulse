@@ -37,33 +37,33 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 px-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#202020]/30 px-4"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}
     >
       <div
         role="alertdialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md rounded-xl border border-line bg-panel p-5 shadow-2xl"
+        className="fade-in w-full max-w-md rounded-xl border border-line bg-panel p-6 shadow-xl"
       >
-        <h2 className="text-base font-semibold text-slate-100">{title}</h2>
-        <div className="mt-3 text-sm leading-relaxed text-slate-400">{children}</div>
+        <h2 className="serif text-[26px] t1">{title}</h2>
+        <div className="mt-3 text-[13px] leading-[1.8] t2">{children}</div>
         <div className="mt-5 flex justify-end gap-2">
           <button
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-line px-4 py-2 text-sm text-slate-300 hover:border-slate-600"
+            className="btn-outline px-4 py-2"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+            className={`rounded-full px-4 py-2 text-sm font-medium ${
               danger
-                ? 'bg-red-500/90 text-white hover:bg-red-500'
-                : 'bg-emerald-500/90 text-emerald-950 hover:bg-emerald-400'
+                ? 'bg-[#A84B3F] text-[#fbf9f6] hover:bg-[#93402F]'
+                : 'bg-[#202020] text-[#fbf9f6] hover:bg-[#3a3833]'
             }`}
           >
             {confirmLabel}
