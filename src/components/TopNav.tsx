@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, ChevronDown, FlaskConical, Plus, Trash2 } from 'lucide-react';
 import { DEMO_SCENARIO_LABELS, type AppMode } from '../state/appState';
+import { useSlideIndicator } from '../lib/useSlideIndicator';
 import type { DemoScenarioId } from '../data/scenarios';
 
 export type AppTab = 'today' | 'calendar';
@@ -22,6 +23,7 @@ interface TopNavProps {
 
 export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDemo, onClearMyData, onOpenRecorder }: TopNavProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { containerRef, indicatorStyle } = useSlideIndicator<HTMLElement>(tab);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -40,18 +42,17 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
           <span className="text-[10px] tracking-[0.14em] t3">肌肉恢复沙盘</span>
         </div>
 
-        <nav aria-label="主导航" className="flex items-center gap-1">
+        <nav aria-label="主导航" ref={containerRef} className="relative flex items-center gap-1">
+          <span aria-hidden="true" className="slide-indicator absolute bottom-0 left-0 h-[2px] bg-[#202020]" style={indicatorStyle} />
           {TABS.map(({ id, label }) => (
             <button
               key={id}
               type="button"
-              role="tab"
-              aria-selected={tab === id}
+              data-active={tab === id}
+              aria-current={tab === id ? 'page' : undefined}
               onClick={() => onTabChange(id)}
               className={`px-3 py-1.5 text-[13px] transition-colors ${
-                tab === id
-                  ? 'font-semibold t1 underline underline-offset-[7px]'
-                  : 't3 hover:t1'
+                tab === id ? 'font-semibold t1' : 't3 hover:t1'
               }`}
             >
               {label}
@@ -95,7 +96,7 @@ export default function TopNav({ tab, mode, onTabChange, onOpenModel, onEnterDem
                       className="block w-full px-3 py-2 text-left text-xs t1 hover:bg-[#f0ede7]"
                     >
                       {DEMO_SCENARIO_LABELS[id]}
-                      {mode === 'demo' && <span className="ml-1 text-[10px] text-[#43568F]">（演示中）</span>}
+                      {mode === 'demo' && <span className="ml-1 text-[10px] text-[#8A5E1F]">（演示中）</span>}
                     </button>
                   ))}
                   <div className="my-1 border-t border-line" />

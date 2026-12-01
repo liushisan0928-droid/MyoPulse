@@ -92,9 +92,9 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
         <p className="mt-1 text-[11px] t3">
           原始疲劳中间计算不舍入，仅展示时舍入；展示疲劳封顶 100，原始疲劳封顶 150（超负荷积压保留在原始值中）。
         </p>
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 max-h-[420px] overflow-auto">
           <table className="w-full min-w-[760px] text-left text-xs">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-ink">
               <tr className="border-b border-line text-[11px] t3">
                 <th className="py-2 pr-3 font-medium">肌群</th>
                 <th className="py-2 pr-3 font-medium">原始疲劳</th>
@@ -169,7 +169,7 @@ export default function ModelView({ simulation, scenario }: ModelViewProps) {
         </p>
         <div className="mt-3 max-h-[480px] overflow-auto">
           <table className="w-full min-w-[820px] text-left text-xs">
-            <thead className="sticky top-0 bg-panel">
+            <thead className="sticky top-0 bg-ink">
               <tr className="border-b border-line text-[11px] t3">
                 <th className="py-2 pr-3 font-medium">动作</th>
                 <th className="py-2 pr-3 font-medium">类型</th>

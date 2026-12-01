@@ -17,13 +17,27 @@ export const STAGE_DOT_COLORS: Record<MuscleStage, string> = {
   detraining: '#7E8C9E',
 };
 
+/** 文字色全部满足 WCAG AA（≥4.5:1 对纸底）；#B07A2E 等浅色只用于填充/描边/图标。 */
 export const STAGE_TEXT_COLORS: Record<MuscleStage, string> = {
-  untrained: 'text-[#8A8578]',
+  untrained: 'text-[#6E6A60]',
   fatigued: 'text-[#A84B3F]',
   recovering: 'text-[#8A5E1F]',
   golden: 'text-[#4E6350]',
-  detraining: 'text-[#6E7B85]',
+  detraining: 'text-[#5F6B77]',
 };
+
+/** 浅色状态圆点的 1px 描边（非文本对比 ≥3:1）；待激活石灰填充本身仅 1.56:1。 */
+export const STAGE_DOT_RINGS: Partial<Record<MuscleStage, string>> = {
+  untrained: '#8A8578',
+};
+
+export function stageDotStyle(stage: MuscleStage): { backgroundColor: string; boxShadow?: string } {
+  const ring = STAGE_DOT_RINGS[stage];
+  return {
+    backgroundColor: STAGE_DOT_COLORS[stage],
+    ...(ring ? { boxShadow: `0 0 0 1px ${ring}` } : {}),
+  };
+}
 
 export const SHORT_MUSCLE_NAMES: Record<MuscleId, string> = {
   chest: '胸肌',

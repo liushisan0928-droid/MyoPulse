@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -22,29 +22,48 @@ export default function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const [render, setRender] = useState(open);
+  const [closing, setClosing] = useState(false);
+
+  // 退出动画：关闭后保留 130ms 播 dialog-out/fade-out，再卸载
+  useEffect(() => {
+    if (open) {
+      setRender(true);
+      setClosing(false);
+      return;
+    }
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setRender(false);
+      setClosing(false);
+    }, 130);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !render) return;
     cancelRef.current?.focus();
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') onCancel();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onCancel]);
+  }, [open, render, onCancel]);
 
-  if (!open) return null;
+  if (!render) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#202020]/30 px-4"
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}
+      className="dialog-overlay fixed inset-0 z-[80] flex items-center justify-center bg-[#202020]/30 px-4"
+      data-closing={closing}
+      onMouseDown={(event) => { if (!closing && event.target === event.currentTarget) onCancel(); }}
     >
       <div
         role="alertdialog"
         aria-modal="true"
         aria-label={title}
-        className="fade-in w-full max-w-md rounded-xl border border-line bg-panel p-6 shadow-xl"
+        data-closing={closing}
+        className="dialog-card w-full max-w-md rounded-xl border border-line bg-panel p-6 shadow-xl"
       >
         <h2 className="serif text-[26px] t1">{title}</h2>
         <div className="mt-3 text-[13px] leading-[1.8] t2">{children}</div>

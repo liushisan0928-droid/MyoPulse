@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { exportBackupJson, parseBackupJson } from '../lib/storage';
+import { toast } from '../lib/toast';
 import type { MuscleId, PersistedState, WorkoutSession } from '../types/myopulse';
 import ConfirmDialog from './ConfirmDialog';
 import CoverageMatrix from './CoverageMatrix';
@@ -65,7 +66,7 @@ export default function TrainingCalendar({
   const [monthCursor, setMonthCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [pendingDelete, setPendingDelete] = useState<WorkoutSession | null>(null);
   const [pendingImport, setPendingImport] = useState<{ json: string; sessionCount: number } | null>(null);
-  const [backupMessage, setBackupMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [monthDir, setMonthDir] = useState<0 | 1 | -1>(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const sessionsByDay = useMemo(() => {
@@ -99,6 +100,7 @@ export default function TrainingCalendar({
   const isCurrentMonth = monthCursor.year === today.getFullYear() && monthCursor.month === today.getMonth();
 
   const shiftMonth = (delta: number) => {
+    setMonthDir(delta > 0 ? 1 : -1);
     setMonthCursor((current) => {
       const date = new Date(current.year, current.month + delta, 1);
       return { year: date.getFullYear(), month: date.getMonth() };
@@ -130,15 +132,14 @@ export default function TrainingCalendar({
     anchor.download = `myopulse-backup-${new Date(clock()).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
-    setBackupMessage({ kind: 'ok', text: '已导出完整备份。' });
+    toast('已导出完整备份。', 'ok');
   };
 
   const handleFile = async (file: File) => {
-    setBackupMessage(null);
     const text = await file.text();
     const parsed = parseBackupJson(text, clock());
     if (!parsed.ok || !parsed.value) {
-      setBackupMessage({ kind: 'error', text: `备份校验失败：${parsed.errors.join('；')}` });
+      toast(`备份校验失败：${parsed.errors.join('；')}`, 'error');
       return;
     }
     setPendingImport({ json: text, sessionCount: parsed.value.data.workoutSessions.length });
@@ -171,10 +172,13 @@ export default function TrainingCalendar({
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] t3">
+          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] t3">
             {WEEKDAYS.map((day) => <span key={day}>{day}</span>)}
           </div>
-          <div className="mt-1 grid grid-cols-7 gap-1">
+          <div
+            key={`${monthCursor.year}-${monthCursor.month}`}
+            className={`mt-1 grid grid-cols-7 gap-1 ${monthDir === 1 ? 'month-enter-fwd' : monthDir === -1 ? 'month-enter-back' : ''}`}
+          >
             {calendarCells.map((key, index) => {
               if (key === null) return <span key={`blank-${index}`} className="min-h-[46px]" />;
               const daySessions = sessionsByDay.get(key) ?? [];
@@ -191,10 +195,10 @@ export default function TrainingCalendar({
                   onClick={() => onSelectedDayChange(selectedDay === key ? null : key)}
                   className={`flex min-h-[46px] flex-col items-center rounded-md border py-1.5 transition-colors ${
                     isSelected
-                      ? 'border-[#202020] bg-[#ECE6DC]'
+                      ? 'day-pop border-[#202020] bg-[#ECE6DC]'
                       : isToday
                         ? 'border-[#c9c4ba] bg-transparent'
-                        : 'border-transparent hover:border-[#c9c4ba]'
+                        : 'border-transparent hover:border-[#c9c4ba] hover:bg-[#f0ede7]'
                   }`}
                 >
                   <span className={`mono text-xs ${isToday ? 'font-semibold t1' : 't2'}`}>{dayNumber}</span>
@@ -212,7 +216,7 @@ export default function TrainingCalendar({
               );
             })}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] t3">
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] t3">
             {CATEGORY_DOTS.map(({ id, label, color }) => (
               <span key={id} className="flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
@@ -273,12 +277,7 @@ export default function TrainingCalendar({
               />
             </div>
           </div>
-          {isDemo && <p className="mt-1 text-[11px] text-[#43568F]">演示模式已禁用导出与导入，避免演示数据被误当成真实备份。</p>}
-          {backupMessage && (
-            <p role="status" className={`mt-1 text-[11px] ${backupMessage.kind === 'ok' ? 'text-[#5C6F5D]' : 'text-[#A84B3F]'}`}>
-              {backupMessage.text}
-            </p>
-          )}
+          {isDemo && <p className="mt-1 text-[11px] text-[#8A5E1F]">演示模式已禁用导出与导入，避免演示数据被误当成真实备份。</p>}
 
           {groupedHistory.length === 0 ? (
             <p className="mt-4 rounded-md border border-dashed border-[#c9c4ba] px-3 py-6 text-center text-xs t3">
@@ -366,9 +365,7 @@ export default function TrainingCalendar({
         onConfirm={() => {
           if (!pendingImport) return;
           const ok = onImportBackup(pendingImport.json);
-          setBackupMessage(ok
-            ? { kind: 'ok', text: '导入成功，当前数据已整体替换。' }
-            : { kind: 'error', text: '导入失败，已回滚并保持原数据不变。' });
+          toast(ok ? '导入成功，当前数据已整体替换。' : '导入失败，已回滚并保持原数据不变。', ok ? 'ok' : 'error');
           setPendingImport(null);
         }}
       >

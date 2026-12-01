@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { CaloricPhase, LifestyleScenario, ProteinStatus } from '../types/myopulse';
 
 interface LifestylePanelProps {
@@ -78,9 +79,10 @@ export default function LifestylePanel({ scenario, localMultiplier, onChange }: 
             step={0.5}
             value={scenario.sleepHours}
             onChange={(event) => onChange({ ...scenario, sleepHours: Number(event.target.value) })}
-            className="mt-1.5 w-full accent-[#202020]"
+            className="range-ink mt-1.5 w-full"
+            style={{ '--p': `${((scenario.sleepHours - 4) / 6) * 100}%` } as CSSProperties}
           />
-          <div className="mono mt-0.5 flex justify-between text-[10px] t3">
+          <div className="mono mt-0.5 flex justify-between text-[11px] t3">
             <span>4h</span>
             <span>7h</span>
             <span>10h</span>
@@ -101,7 +103,7 @@ export default function LifestylePanel({ scenario, localMultiplier, onChange }: 
         />
       </div>
 
-      <p className="mt-4 text-[10px] leading-[1.8] t3">
+      <p className="mt-4 text-[11px] leading-[1.8] t3">
         情景推演模式：调节参数将按统一假设重演整条恢复周期，不代表修改真实历史记录。
       </p>
     </section>

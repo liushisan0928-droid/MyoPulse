@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ANTERIOR_ANATOMY, POSTERIOR_ANATOMY, type AnatomyPart } from '../data/anatomyPaths';
 import { MUSCLE_BY_ID } from '../data/muscles';
 import type {
@@ -93,8 +93,8 @@ function MuscleGroup({
     ? PREVIEW_PRIMARY_STROKE
     : previewSecondary
       ? PREVIEW_SECONDARY_STROKE
-      : result.isOverloaded ? '#7F1D1D' : selected ? '#202020' : '#C9C4BA';
-  const strokeWidth = previewPrimary ? 0.95 : previewSecondary ? 0.8 : result.isOverloaded ? 0.75 : selected ? 0.58 : 0.32;
+      : result.isOverloaded ? '#7F1D1D' : selected ? '#202020' : '#B9B4A9';
+  const strokeWidth = previewPrimary ? 0.95 : previewSecondary ? 0.8 : result.isOverloaded ? 0.75 : selected ? 0.58 : 0.45;
 
   return (
     <g
@@ -164,10 +164,10 @@ function BodyFigure({ view, results, selectedId, previewPrimaryIds, previewSecon
       return (
         <g
           key={part.sourceMuscle}
-          fill="#E9E5DF"
+          fill="#E3DED6"
           fillOpacity={1}
-          stroke="#D8D2C8"
-          strokeWidth={0.35}
+          stroke="#B9B4A9"
+          strokeWidth={0.45}
           strokeLinejoin="round"
           pointerEvents="none"
         >
@@ -200,7 +200,7 @@ function BodyFigure({ view, results, selectedId, previewPrimaryIds, previewSecon
 
       <svg
         viewBox="0 0 100 220"
-        className="h-auto w-full max-w-[250px] overflow-visible"
+        className="h-auto w-full max-w-[290px] overflow-visible"
         role="img"
         aria-label={`${isAnterior ? '正面' : '背面'}肌肉恢复状态图`}
       >
@@ -221,9 +221,33 @@ interface BodyMapSVGProps {
 
 export default function BodyMapSVG({ results, selectedId, onSelect, previewPrimaryIds = [], previewSecondaryIds = [] }: BodyMapSVGProps) {
   const [hover, setHover] = useState<HoverState | null>(null);
-  const hoveredResult = hover ? results[hover.id] : null;
-  const tooltipLeft = hover ? Math.min(hover.x + 16, window.innerWidth - 206) : 0;
-  const tooltipTop = hover ? Math.min(hover.y + 14, window.innerHeight - 130) : 0;
+  // tooltip：首悬延迟 250ms 防误触；400ms 内再悬即开（Emil/Radix）；125ms 强缓出 scale 0.97
+  const [shown, setShown] = useState(false);
+  const [renderHover, setRenderHover] = useState<HoverState | null>(null);
+  const lastHideRef = useRef(0);
+  const hoverId = hover?.id ?? null;
+  useEffect(() => {
+    if (hoverId) {
+      if (performance.now() - lastHideRef.current < 400) {
+        setShown(true);
+        return;
+      }
+      const timer = window.setTimeout(() => setShown(true), 250);
+      return () => window.clearTimeout(timer);
+    }
+    setShown(false);
+    lastHideRef.current = performance.now();
+    const timer = window.setTimeout(() => setRenderHover(null), 130);
+    return () => window.clearTimeout(timer);
+  }, [hoverId]);
+  useEffect(() => {
+    if (hover) setRenderHover(hover);
+  }, [hover]);
+  const activeHover = hover ?? renderHover;
+  const hoveredResult = activeHover ? results[activeHover.id] : null;
+  const tooltipLeft = activeHover ? Math.min(activeHover.x + 16, window.innerWidth - 206) : 0;
+  const tooltipTop = activeHover ? Math.min(activeHover.y + 14, window.innerHeight - 130) : 0;
+  const tooltipOrigin = activeHover && activeHover.x > window.innerWidth / 2 ? 'right top' : 'left top';
 
   return (
     <div className="relative flex w-full items-start justify-center gap-2 px-2 py-4 sm:gap-6 sm:px-5">
@@ -231,15 +255,16 @@ export default function BodyMapSVG({ results, selectedId, onSelect, previewPrima
       <div className="mt-10 w-px self-stretch bg-line" aria-hidden="true" />
       <BodyFigure view="back" results={results} selectedId={selectedId} previewPrimaryIds={previewPrimaryIds} previewSecondaryIds={previewSecondaryIds} onSelect={onSelect} onHover={setHover} />
 
-      {hover && hoveredResult && (
+      {activeHover && hoveredResult && (
         <div
-          className="pointer-events-none fixed z-50 w-[200px] rounded-lg border border-line bg-panel p-3.5 shadow-lg"
-          style={{ left: tooltipLeft, top: tooltipTop }}
+          className="tooltip-pop pointer-events-none fixed z-50 w-[200px] rounded-lg border border-line bg-panel p-3.5 shadow-lg"
+          data-shown={shown}
+          style={{ left: tooltipLeft, top: tooltipTop, transformOrigin: tooltipOrigin }}
           role="status"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium t1">{MUSCLE_BY_ID[hover.id].name}</p>
+              <p className="text-xs font-medium t1">{MUSCLE_BY_ID[activeHover.id].name}</p>
               <p className="mt-0.5 text-[10px] t2">{STAGE_LABELS[hoveredResult.stage]}</p>
             </div>
             <span className="mono text-xl font-semibold t1">

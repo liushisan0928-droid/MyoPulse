@@ -7,6 +7,10 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   background: #f3f1f0;
+  /* 参考源曲线（Emil Kowalski / Vaul / Ionic）：强缓出 / 屏内移动 / iOS 抽屉 */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 * {
@@ -36,11 +40,18 @@ textarea {
 }
 
 button {
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease, transform 160ms var(--ease-out);
 }
 
+/* 按压反馈：scale(0.97)，100-160ms 强缓出（Emil） */
 button:active:not(:disabled) {
-  transform: translateY(0.5px);
+  transform: scale(0.97);
+}
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.pressable {
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 button:focus-visible,
@@ -63,12 +74,13 @@ select:focus-visible,
     @apply border-0 bg-transparent p-0 shadow-none;
   }
 
+  /* t3 加深至 4.60:1（WCAG AA），原 #838280 仅 3.41:1 */
   .t1 { color: #202020; }
   .t2 { color: #6b6a66; }
-  .t3 { color: #838280; }
+  .t3 { color: #6e6d69; }
 
   .serif {
-    font-family: "Instrument Serif", Georgia, "Songti SC", "SimSun", serif;
+    font-family: "Instrument Serif", "Noto Serif SC", Georgia, "Songti SC", "SimSun", serif;
     font-weight: 400;
   }
 
@@ -99,39 +111,220 @@ select:focus-visible,
   }
 }
 
-/* 人体图：真实解剖路径上的悬浮与选中反馈 */
+/* 人体图：填色/描边平滑 morph（推演播放时 CSS transition 可中断重定向） */
 .muscle-group {
   cursor: pointer;
   outline: none;
 }
 
 .muscle-group .muscle-shape {
-  transition: filter 160ms ease, stroke 160ms ease;
+  transition: filter 160ms ease, stroke 160ms ease, fill 240ms ease, fill-opacity 240ms ease;
 }
 
-.muscle-group:hover .muscle-shape,
+/* hover 反馈仅在精确指针设备生效，避免触屏误触 */
+@media (hover: hover) and (pointer: fine) {
+  .muscle-group:hover .muscle-shape {
+    filter: brightness(1.12);
+  }
+}
 .muscle-group:focus-visible .muscle-shape {
   filter: brightness(1.12);
 }
 
-/* 抽屉与弹层统一缓动 */
+/* 抽屉：Vaul 曲线进 400ms；退出 240ms 强缓出（不用 ease-in）；Escape/拖拽即时态另控 */
 .drawer-slide {
-  transition: transform 240ms cubic-bezier(.22, .61, .36, 1), visibility 240ms;
+  transition: transform 400ms var(--ease-drawer), visibility 400ms;
+}
+.drawer-slide[data-open='false'] {
+  transition: transform 240ms var(--ease-out), visibility 240ms;
+}
+.drawer-slide[data-instant='true'] {
+  transition: none;
+}
+.drawer-slide[data-dragging='true'] {
+  transition: none;
 }
 
-/* 区域展开过渡（grid 0fr→1fr，避免生硬跳变） */
+/* ≥1280 视口抽屉改 push 模式：内容整体让出 420px，不再遮挡右栏 */
+@media (min-width: 1280px) {
+  .drawer-push {
+    padding-right: 420px;
+    transition: padding-right 400ms var(--ease-drawer);
+  }
+  .drawer-push[data-instant='true'] {
+    transition: none;
+  }
+}
+
+/* 区域展开过渡：高度与淡入统一 200ms，内容延迟 80ms 淡入 */
 .expand-rows {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 200ms ease, opacity 160ms ease;
+  transition: grid-template-rows 200ms ease, opacity 120ms ease;
   opacity: 0;
 }
 .expand-rows.open {
   grid-template-rows: 1fr;
   opacity: 1;
+  transition: grid-template-rows 200ms ease, opacity 200ms ease 80ms;
 }
 .expand-rows > div {
   overflow: hidden;
+}
+
+/* 自定义墨色滑轨：1px 发丝线轨道 + 14px 墨色拇指 + 已走过段染墨（--p 由组件注入） */
+.range-ink {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+.range-ink::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to right, #202020 var(--p, 0%), #d3d1ce var(--p, 0%));
+}
+.range-ink::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -6px;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  border: none;
+  background: #202020;
+  transition: transform 150ms var(--ease-out);
+}
+.range-ink:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.range-ink::-moz-range-track {
+  height: 2px;
+  border-radius: 1px;
+  background: #d3d1ce;
+}
+.range-ink::-moz-range-progress {
+  height: 2px;
+  border-radius: 1px;
+  background: #202020;
+}
+.range-ink::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  border: none;
+  background: #202020;
+}
+
+/* 横滚列表两端渐隐 + 吸附，提示可横滑 */
+.scroll-fade-x {
+  mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  scroll-snap-type: x proximity;
+}
+.scroll-fade-x > * {
+  scroll-snap-align: start;
+}
+
+/* 滑动下划线/胶囊指示器：transform+width 200ms 屏内移动曲线 */
+.slide-indicator {
+  transition: transform 200ms var(--ease-in-out), width 200ms var(--ease-in-out);
+}
+
+/* 视图切换：150-160ms opacity+4px 强缓出（高频操作从简） */
+.view-enter {
+  animation: view-in 160ms var(--ease-out);
+}
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 月份切换：方向性 slide+fade 200ms 屏内移动曲线 */
+.month-enter-fwd { animation: month-fwd 200ms var(--ease-in-out); }
+.month-enter-back { animation: month-back 200ms var(--ease-in-out); }
+@keyframes month-fwd {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes month-back {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* 选中日：scale 0.95→1 150ms 强缓出 */
+.day-pop { animation: day-pop 150ms var(--ease-out); }
+@keyframes day-pop {
+  from { transform: scale(0.95); }
+  to { transform: scale(1); }
+}
+
+/* 勾选对勾：scale 0.8→1 + opacity 200ms（Sonner 图标式） */
+.check-pop { animation: check-pop 200ms var(--ease-out); }
+@keyframes check-pop {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 勾选对勾：常驻节点以 transition 重定向（快速勾选可中断），scale 0.8→1 + opacity 200ms */
+.check-icon {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.check-icon[data-on='false'] {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+/* 已选列表行入场：opacity+4px，stagger 由组件注入 delay */
+.row-enter { animation: row-in 240ms var(--ease-out) backwards; }
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* tooltip：125ms 强缓出 scale 0.97，origin 由组件注入 */
+.tooltip-pop {
+  transition: opacity 125ms var(--ease-out), transform 125ms var(--ease-out);
+}
+.tooltip-pop[data-shown='false'] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+/* 确认弹窗：scale 0.95→1 + opacity 180ms 强缓出（modal 保持 center origin）；退出 120ms 更快 */
+.dialog-overlay { animation: fade-in 150ms ease; }
+.dialog-overlay[data-closing='true'] { animation: fade-out 120ms ease forwards; }
+.dialog-card { animation: dialog-in 180ms var(--ease-out); }
+.dialog-card[data-closing='true'] { animation: dialog-out 120ms var(--ease-out) forwards; }
+@keyframes dialog-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes dialog-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.97); }
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Sonner 式 toast：400ms ease 入场 translateY(100%)→0；甩出/移除 200ms ease-out */
+.toast-item {
+  transition: transform 400ms ease, opacity 400ms ease;
+}
+.toast-item[data-mounted='false'] {
+  opacity: 0;
+  transform: translateY(100%);
+}
+.toast-item[data-removed='true'] {
+  opacity: 0;
+  transform: translateY(100%);
+  transition: transform 200ms ease-out, opacity 200ms ease-out;
+}
+.toast-item[data-swiping='true'] {
+  transition: none;
 }
 
 /* 提示条淡入 */
@@ -146,10 +339,26 @@ select:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .muscle-group .muscle-shape,
   button,
+  .pressable,
   .drawer-slide,
+  .drawer-push,
   .expand-rows,
+  .range-ink::-webkit-slider-thumb,
+  .slide-indicator,
+  .tooltip-pop,
+  .toast-item,
   .fade-in {
     transition: none;
     animation: none;
+  }
+  .view-enter,
+  .month-enter-fwd,
+  .month-enter-back,
+  .day-pop,
+  .check-pop,
+  .row-enter,
+  .dialog-card,
+  .dialog-overlay {
+    animation: fade-in 120ms ease;
   }
 }

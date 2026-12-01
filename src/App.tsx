@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import ConfirmDialog from './components/ConfirmDialog';
 import DemoBanner from './components/DemoBanner';
 import ModelView from './components/ModelView';
 import QuickRecordDrawer, { type DrawerRequest } from './components/QuickRecordDrawer';
 import StorageNoticeBar from './components/StorageNoticeBar';
+import Toaster from './components/Toaster';
 import TopNav, { type AppTab } from './components/TopNav';
 import TodayView from './components/TodayView';
 import TrainingCalendar from './components/TrainingCalendar';
@@ -21,6 +22,7 @@ import {
   resolveSimulationNow,
 } from './lib/previewClock';
 import { getBrowserStorage, type StorageLike } from './lib/storage';
+import { useFocusTrap } from './lib/useFocusTrap';
 import {
   clearMyData,
   createInitialAppState,
@@ -54,9 +56,12 @@ export default function App({ clock = Date.now, storage }: AppProps) {
   const [modelOpen, setModelOpen] = useState(false);
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleId>('chest');
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const modelRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(modelOpen, modelRef);
 
   // ---- 全局快捷记录抽屉 ----
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerInstant, setDrawerInstant] = useState(false);
   const [drawerRequest, setDrawerRequest] = useState<DrawerRequest | null>(null);
   const [previewPrimaryIds, setPreviewPrimaryIds] = useState<MuscleId[]>([]);
   const [previewSecondaryIds, setPreviewSecondaryIds] = useState<MuscleId[]>([]);
@@ -76,8 +81,15 @@ export default function App({ clock = Date.now, storage }: AppProps) {
 
   const openDrawer = useCallback((request?: Omit<DrawerRequest, 'token'>) => {
     if (request) setDrawerRequest({ ...request, token: clock() });
+    setDrawerInstant(false);
     setDrawerOpen(true);
   }, [clock]);
+
+  /** Escape 等键盘关闭走即时态（0ms）；指针关闭走 240ms 强缓出。 */
+  const closeDrawer = useCallback((instant?: boolean) => {
+    setDrawerInstant(Boolean(instant));
+    setDrawerOpen(false);
+  }, []);
 
   // ---- 时钟锚点（补丁第 6 节）----
   const [realNowMs, setRealNowMs] = useState(() => clock());
@@ -214,7 +226,7 @@ export default function App({ clock = Date.now, storage }: AppProps) {
   }, [clock, openDrawer]);
 
   return (
-    <div className="min-h-screen">
+    <div className={`min-h-screen ${drawerOpen ? 'drawer-push' : ''}`} data-instant={drawerInstant}>
       <TopNav
         tab={tab}
         mode={appState.mode}
@@ -238,11 +250,13 @@ export default function App({ clock = Date.now, storage }: AppProps) {
       )}
 
       <main className="mx-auto max-w-[1400px] px-6 py-5 sm:px-8">
+        <div key={tab} className="view-enter">
         {tab === 'today' && (
           <TodayView
             simulation={simulation}
             decision={decision}
             scenario={activeScenario}
+            sessionCount={activeSessions.length}
             deltaHours={deltaHours}
             playing={playing}
             selectedMuscle={selectedMuscle}
@@ -251,6 +265,7 @@ export default function App({ clock = Date.now, storage }: AppProps) {
             onSelectMuscle={handleSelectMuscle}
             onRecordMuscle={handleSelectMuscle}
             onRecordExercise={handleRecordExercise}
+            onOpenRecorder={() => openDrawer()}
             onScenarioChange={handleScenarioChange}
             onDeltaChange={handleDeltaChange}
             onPlayToggle={handlePlayToggle}
@@ -274,6 +289,7 @@ export default function App({ clock = Date.now, storage }: AppProps) {
             onImportBackup={handleImportBackup}
           />
         )}
+        </div>
       </main>
 
       <footer className="mx-auto max-w-[1400px] px-6 pb-6 pt-2 text-[11px] leading-relaxed t3 sm:px-8">
@@ -281,7 +297,7 @@ export default function App({ clock = Date.now, storage }: AppProps) {
       </footer>
 
       {modelOpen && (
-        <div className="fixed inset-0 z-40 overflow-y-auto bg-ink" role="dialog" aria-modal="true" aria-label="模型与依据">
+        <div ref={modelRef} tabIndex={-1} className="fixed inset-0 z-40 overflow-y-auto bg-ink" role="dialog" aria-modal="true" aria-label="模型与依据">
           <div className="hairline-b sticky top-0 z-10 bg-panel/95 backdrop-blur">
             <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-6 py-3 sm:px-8">
               <h2 className="serif text-[26px] t1">模型与依据</h2>
@@ -304,7 +320,8 @@ export default function App({ clock = Date.now, storage }: AppProps) {
 
       <QuickRecordDrawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        instantClose={drawerInstant}
+        onClose={closeDrawer}
         request={drawerRequest}
         nowMs={realNowMs}
         clock={clock}
@@ -315,6 +332,8 @@ export default function App({ clock = Date.now, storage }: AppProps) {
         onSave={handleSaveSession}
         onPreviewChange={handlePreviewChange}
       />
+
+      <Toaster />
 
       <ConfirmDialog
         open={clearConfirmOpen}

@@ -10,7 +10,7 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
-        serif: ['Instrument Serif', 'Georgia', 'Songti SC', 'SimSun', 'serif'],
+        serif: ['Instrument Serif', 'Noto Serif SC', 'Georgia', 'Songti SC', 'SimSun', 'serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
     },

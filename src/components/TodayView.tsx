@@ -10,13 +10,14 @@ import LifestylePanel from './LifestylePanel';
 import MuscleDetailPanel from './MuscleDetailPanel';
 import RegionCards from './RegionCards';
 import TimeSlider from './TimeSlider';
-import { STAGE_DOT_COLORS, STAGE_LABELS } from './labels';
+import { STAGE_LABELS, stageDotStyle } from './labels';
 import type { MuscleStage } from '../types/myopulse';
 
 interface TodayViewProps {
   simulation: BodySimulationResult;
   decision: TrainingDecision;
   scenario: LifestyleScenario;
+  sessionCount: number;
   deltaHours: number;
   playing: boolean;
   selectedMuscle: MuscleId;
@@ -25,6 +26,7 @@ interface TodayViewProps {
   onSelectMuscle: (id: MuscleId) => void;
   onRecordMuscle: (id: MuscleId) => void;
   onRecordExercise: (exerciseId: string) => void;
+  onOpenRecorder: () => void;
   onScenarioChange: (scenario: LifestyleScenario) => void;
   onDeltaChange: (hours: number) => void;
   onPlayToggle: () => void;
@@ -37,6 +39,7 @@ export default function TodayView({
   simulation,
   decision,
   scenario,
+  sessionCount,
   deltaHours,
   playing,
   selectedMuscle,
@@ -45,6 +48,7 @@ export default function TodayView({
   onSelectMuscle,
   onRecordMuscle,
   onRecordExercise,
+  onOpenRecorder,
   onScenarioChange,
   onDeltaChange,
   onPlayToggle,
@@ -58,16 +62,23 @@ export default function TodayView({
         </p>
       )}
 
-      <DecisionBanner decision={decision} simulation={simulation} scenario={scenario} />
+      <DecisionBanner
+        decision={decision}
+        simulation={simulation}
+        scenario={scenario}
+        sessionCount={sessionCount}
+        tween={deltaHours === 0 && !playing}
+        onOpenRecorder={onOpenRecorder}
+      />
 
       <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[1.25fr_0.85fr]">
         <section aria-label="人体肌群图">
           <div className="hairline-b pb-2">
             <h2 className="text-[11px] tracking-[0.12em] t3">全身肌群状态（14 肌群）</h2>
-            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] t2" aria-label="五态图例">
+            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] t2" aria-label="五态图例">
               {LEGEND_STAGES.map((stage) => (
                 <span key={stage} className="flex items-center gap-1">
-                  <span className="h-[6px] w-[6px] rounded-full" style={{ backgroundColor: STAGE_DOT_COLORS[stage] }} aria-hidden="true" />
+                  <span className="h-[6px] w-[6px] rounded-full" style={stageDotStyle(stage)} aria-hidden="true" />
                   {STAGE_LABELS[stage]}
                 </span>
               ))}
@@ -77,7 +88,7 @@ export default function TodayView({
               </span>
             </div>
           </div>
-          <div className="mx-auto max-w-[560px] py-2">
+          <div className="mx-auto max-w-[640px] py-2">
             <BodyMapSVG
               results={simulation.muscles}
               selectedId={selectedMuscle}
@@ -86,14 +97,7 @@ export default function TodayView({
               previewSecondaryIds={previewSecondaryIds}
             />
           </div>
-          <p className="text-center text-[10px] t3">悬浮查看数值，点击或 Tab + Enter/Space 选中肌群；亮蓝实线 = 主练预览，赭黄虚线 = 协同预览</p>
-          <div className="mt-4">
-            <MuscleDetailPanel
-              muscleId={selectedMuscle}
-              result={simulation.muscles[selectedMuscle]}
-              onRecordExercise={onRecordExercise}
-            />
-          </div>
+          <p className="text-center text-[11px] t3">悬浮查看数值，点击或 Tab + Enter/Space 选中肌群；亮蓝实线 = 主练预览，赭黄虚线 = 协同预览</p>
         </section>
 
         <div className="space-y-5">
@@ -102,6 +106,11 @@ export default function TodayView({
             scenario={scenario}
             localMultiplier={simulation.localMultiplier}
             onChange={onScenarioChange}
+          />
+          <MuscleDetailPanel
+            muscleId={selectedMuscle}
+            result={simulation.muscles[selectedMuscle]}
+            onRecordExercise={onRecordExercise}
           />
         </div>
       </div>

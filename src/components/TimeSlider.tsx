@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { MAX_DELTA_HOURS } from '../lib/previewClock';
 
@@ -8,6 +9,15 @@ interface TimeSliderProps {
   onPlayToggle: () => void;
   onBackToNow: () => void;
 }
+
+/** 刻度按真实比例绝对定位（12/24/48/72h → 16.7/33.3/66.7/100%），不再用 justify-between 错位排布。 */
+const TICKS = [
+  { hours: 0, label: '现在' },
+  { hours: 12, label: '+12h' },
+  { hours: 24, label: '+24h' },
+  { hours: 48, label: '+48h' },
+  { hours: 72, label: '+72h' },
+];
 
 /** 72 小时推演尺：0~72h、步长 1h、80ms/步播放；不修改原始记录与历史覆盖。 */
 export default function TimeSlider({ deltaHours, playing, onDeltaChange, onPlayToggle, onBackToNow }: TimeSliderProps) {
@@ -46,16 +56,27 @@ export default function TimeSlider({ deltaHours, playing, onDeltaChange, onPlayT
         value={deltaHours}
         onChange={(event) => onDeltaChange(Number(event.target.value))}
         aria-label="推演小时数"
-        className="mt-3 w-full accent-[#202020]"
+        className="range-ink mt-3 w-full"
+        style={{ '--p': `${(deltaHours / MAX_DELTA_HOURS) * 100}%` } as CSSProperties}
       />
-      <div className="mono mt-1 flex justify-between text-[10px] t3">
-        <span>现在</span>
-        <span>+12h</span>
-        <span>+24h</span>
-        <span>+48h</span>
-        <span>+72h</span>
+      <div className="mono relative mt-1 h-6 text-[11px] t3">
+        {TICKS.map(({ hours, label }) => (
+          <span
+            key={hours}
+            className={`absolute top-0 flex flex-col ${
+              hours === 0 ? 'items-start' : hours === MAX_DELTA_HOURS ? 'items-end' : 'items-center'
+            }`}
+            style={{
+              left: `${(hours / MAX_DELTA_HOURS) * 100}%`,
+              transform: hours === 0 ? 'none' : hours === MAX_DELTA_HOURS ? 'translateX(-100%)' : 'translateX(-50%)',
+            }}
+          >
+            <span className="h-1 w-px bg-line" aria-hidden="true" />
+            <span className="mt-0.5">{label}</span>
+          </span>
+        ))}
       </div>
-      <p className="mt-2 text-[10px] leading-relaxed t3">
+      <p className="mt-2 text-[11px] leading-relaxed t3">
         推演只改变预览目标时刻，不修改原始训练记录，也不影响历史训练覆盖回顾。
       </p>
     </section>

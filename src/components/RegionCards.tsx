@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight, PenLine } from 'lucide-react';
 import { BODY_REGIONS, MUSCLE_BY_ID } from '../data/muscles';
 import type { BodyRegion, MuscleId, MuscleSimulationResult } from '../types/myopulse';
-import { SHORT_MUSCLE_NAMES, STAGE_DOT_COLORS, STAGE_LABELS, STAGE_TEXT_COLORS } from './labels';
+import { SHORT_MUSCLE_NAMES, STAGE_LABELS, STAGE_TEXT_COLORS, stageDotStyle } from './labels';
 
 interface RegionCardsProps {
   results: Record<MuscleId, MuscleSimulationResult>;
@@ -10,12 +10,13 @@ interface RegionCardsProps {
 }
 
 function bottleneckSummary(muscleIds: MuscleId[], results: Record<MuscleId, MuscleSimulationResult>): string {
+  const single = muscleIds.length === 1;
   return [...muscleIds]
     .sort((a, b) => results[b].rawFatigue - results[a].rawFatigue)
     .map((id) => {
       const result = results[id];
-      const name = SHORT_MUSCLE_NAMES[id];
-      return result.isOverloaded ? `${name}过载` : `${name} ${result.displayFatigue}%`;
+      const core = result.isOverloaded ? '过载' : `${result.displayFatigue}%`;
+      return single ? core : `${SHORT_MUSCLE_NAMES[id]} ${core}`;
     })
     .join(' / ');
 }
@@ -42,7 +43,7 @@ export default function RegionCards({ results, onRecordMuscle }: RegionCardsProp
               >
                 <span
                   className="h-[7px] w-[7px] shrink-0 rounded-full"
-                  style={{ backgroundColor: STAGE_DOT_COLORS[worstResult.stage] }}
+                  style={stageDotStyle(worstResult.stage)}
                   aria-hidden="true"
                 />
                 <span className="serif text-[19px] t1">{region.name}</span>
@@ -64,7 +65,7 @@ export default function RegionCards({ results, onRecordMuscle }: RegionCardsProp
                         <li key={id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line/60 py-2 text-[11px]">
                           <span
                             className="h-[6px] w-[6px] shrink-0 rounded-full"
-                            style={{ backgroundColor: STAGE_DOT_COLORS[result.stage] }}
+                            style={stageDotStyle(result.stage)}
                             aria-hidden="true"
                           />
                           <span className="t1">{MUSCLE_BY_ID[id].name}</span>
